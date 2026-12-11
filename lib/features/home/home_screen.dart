@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
 
 import 'shell.dart';
 import '../../core/design/tokens.dart';
@@ -11,6 +10,7 @@ import '../../core/settings.dart';
 import '../../core/tools.dart';
 import '../../core/widgets/drop_zone.dart';
 import '../../core/widgets/motion.dart';
+import '../../core/widgets/suggest.dart';
 import '../../core/widgets/tool_scaffold.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -31,57 +31,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   /// "Choose a file and we'll suggest the tool."
-  Future<void> _suggest(List<String> paths) async {
-    final suggestions = tools.where((t) => paths.every(t.takes)).toList();
-    if (suggestions.isEmpty) return;
-    final picked = await showModalBottomSheet<ToolDef>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: Space.l),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(Space.xl, 0, Space.xl, Space.s),
-                child: Text(
-                  paths.length == 1 ? p.basename(paths.first) : context.tr('${paths.length} फ़ाइलें', '${paths.length} files'),
-                  style: context.text.titleMedium,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(Space.xl, 0, Space.xl, Space.s),
-                child: Text(context.tr('इसके साथ क्या करना है?', 'What do you want to do with it?'), style: context.text.bodySmall),
-              ),
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    for (final (i, t) in suggestions.indexed)
-                      EnterFade(
-                        delay: Duration(milliseconds: 30 * i),
-                        child: ListTile(
-                          leading: ToolIcon(t.icon),
-                          title: Text(t.title.of(context)),
-                          subtitle: Text(t.subtitle.of(context)),
-                          onTap: () => Navigator.pop(context, t),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (picked == null || !mounted) return;
-    ref.read(pendingFilesProvider.notifier).set(paths);
-    openTool(context, picked.id);
-  }
+  Future<void> _suggest(List<String> paths) => suggestTool(context, ref, paths);
 
   @override
   Widget build(BuildContext context) {

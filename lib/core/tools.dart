@@ -206,6 +206,7 @@ final tools = <ToolDef>[
     subtitle: const Txt('Wi-Fi या हॉटस्पॉट पर फ़ाइलें भेजें-लें', 'Send and receive over Wi-Fi or hotspot'),
     icon: Icons.wifi_outlined,
     group: ToolGroup.more,
+    accepts: Pick.any,
     keywords: 'transfer wifi hotspot phone pc laptop receive send share फ़ोन कंप्यूटर',
     builder: () => const TransferScreen(),
   ),

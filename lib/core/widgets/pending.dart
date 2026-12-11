@@ -15,5 +15,15 @@ mixin PendingFilesMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       final files = ref.read(pendingFilesProvider.notifier).take();
       if (files.isNotEmpty) onFiles(files);
     });
+    // Files sent while this tool is already open (e.g. shared again).
+    ref.listenManual(pendingFilesProvider, (_, next) {
+      if (next.isEmpty || !mounted) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final files = ref.read(pendingFilesProvider.notifier).take();
+        if (files.isNotEmpty) onFiles(files);
+      });
+      WidgetsBinding.instance.ensureVisualUpdate();
+    });
   }
 }

@@ -12,6 +12,7 @@ import '../../core/router.dart';
 import '../../core/tools.dart';
 import '../../core/widgets/editors.dart';
 import '../../core/widgets/motion.dart';
+import '../../core/widgets/pending.dart';
 import '../../core/widgets/results.dart';
 import '../../core/widgets/tool_scaffold.dart';
 import 'transfer_session.dart';
@@ -26,8 +27,13 @@ class TransferScreen extends ConsumerStatefulWidget {
   ConsumerState<TransferScreen> createState() => _TransferScreenState();
 }
 
-class _TransferScreenState extends ConsumerState<TransferScreen> {
+class _TransferScreenState extends ConsumerState<TransferScreen> with PendingFilesMixin {
   TransferSession get _session => ref.read(transferProvider.notifier);
+
+  /// Files sent here from another tool or shared from WhatsApp: offer them
+  /// to the other device.
+  @override
+  void onFiles(List<String> paths) => _session.share(paths.map(File.new));
 
   Future<void> _share() async {
     final files = await pickFiles(Pick.any);

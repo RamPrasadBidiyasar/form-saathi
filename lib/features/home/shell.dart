@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../transfer/transfer_session.dart';
+import '../../core/share_intake.dart';
+import '../../core/widgets/suggest.dart';
 import '../../core/design/tokens.dart';
 import '../../core/i18n.dart';
 import '../../core/tools.dart';
@@ -24,7 +28,9 @@ class AppShell extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ShareListener(child: _layout(context));
+
+  Widget _layout(BuildContext context) {
     if (Breakpoints.isWide(context)) {
       return Scaffold(
         body: Row(
@@ -206,4 +212,44 @@ class LiveDot extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Receives files shared from other apps (Android) and asks which tool to
+/// open them in. Sits in the shell, so it works on every screen.
+class ShareListener extends ConsumerStatefulWidget {
+  const ShareListener({super.key, required this.child});
+  final Widget child;
+
+  @override
+  ConsumerState<ShareListener> createState() => _ShareListenerState();
+}
+
+class _ShareListenerState extends ConsumerState<ShareListener> {
+  StreamSubscription<List<String>>? _sub;
+
+  @override
+  void initState() {
+    super.initState();
+    _sub = ShareIntake.incoming.listen(_open);
+    ShareIntake.initial().then(_open);
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  void _open(List<String> paths) {
+    if (paths.isEmpty || !mounted) return;
+    // Show it after the current frame, and ask for one: an idle app draws
+    // no frames, so without this the sheet would wait for a touch.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) suggestTool(context, ref, paths);
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
