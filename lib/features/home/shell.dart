@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/design/tokens.dart';
 import '../../core/i18n.dart';
 import '../../core/tools.dart';
-import '../../core/widgets/tool_scaffold.dart';
 
 /// Adapts to the screen: a fixed sidebar of tools on Windows and wide
 /// screens, bottom tabs on phones (hidden inside a tool).
@@ -126,7 +125,7 @@ class _Sidebar extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(Space.l, Space.l, Space.l, Space.s),
                 child: Row(
                   children: [
-                    const ToolIcon(Icons.assignment_outlined, size: 34, selected: true),
+                    const AppLogo(size: 34),
                     const SizedBox(width: Space.m),
                     Text(context.tr('फ़ॉर्म साथी', 'Form Saathi'), style: context.text.titleLarge),
                   ],
@@ -156,4 +155,13 @@ class _Sidebar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The app icon, used as the logo in the sidebar and the phone header.
+class AppLogo extends StatelessWidget {
+  const AppLogo({super.key, this.size = 32});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Image.asset('assets/icon/logo.png', width: size, height: size, filterQuality: FilterQuality.medium);
 }

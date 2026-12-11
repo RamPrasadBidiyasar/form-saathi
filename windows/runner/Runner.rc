@@ -89,11 +89,11 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "in.formsaathi" "\0"
+            VALUE "CompanyName", "Form Saathi" "\0"
             VALUE "FileDescription", "Form Saathi" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "form_saathi" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 in.formsaathi. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Form Saathi" "\0"
             VALUE "OriginalFilename", "form_saathi.exe" "\0"
             VALUE "ProductName", "Form Saathi" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"

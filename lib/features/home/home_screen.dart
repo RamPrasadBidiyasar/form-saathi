@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import 'shell.dart';
 import '../../core/design/tokens.dart';
 import '../../core/files.dart';
 import '../../core/i18n.dart';
@@ -92,6 +93,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       padding: const EdgeInsets.fromLTRB(Space.l, Space.l, Space.l, Space.s),
       child: Row(
         children: [
+          if (!wide) ...[const AppLogo(size: 36), const SizedBox(width: Space.m)],
           Expanded(
             child: Text(
               wide ? context.tr('आज किस फ़ॉर्म की तैयारी है?', 'What are we preparing today?') : context.tr('फ़ॉर्म साथी', 'Form Saathi'),

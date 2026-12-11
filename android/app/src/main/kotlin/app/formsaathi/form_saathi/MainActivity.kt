@@ -1,4 +1,4 @@
-package `in`.formsaathi.form_saathi
+package app.formsaathi.form_saathi
 
 import io.flutter.embedding.android.FlutterActivity
 

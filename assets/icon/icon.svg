@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <rect width="1024" height="1024" rx="230" fill="#1B3C8C"/>
+  <g transform="translate(512 512) scale(1.05) translate(-500 -525)">
+  <!-- form sheet -->
+  <path d="M300 250 a40 40 0 0 1 40 -40 h250 l110 110 v390 a40 40 0 0 1 -40 40 h-320 a40 40 0 0 1 -40 -40 z" fill="#FFFFFF"/>
+  <path d="M590 210 v80 a30 30 0 0 0 30 30 h80 z" fill="#C9D3EE"/>
+  <!-- photo box -->
+  <rect x="352" y="282" width="118" height="140" rx="14" fill="#DCE3F5"/>
+  <circle cx="411" cy="334" r="27" fill="#1B3C8C"/>
+  <path d="M366 422 a45 40 0 0 1 90 0 z" fill="#1B3C8C"/>
+  <!-- text lines -->
+  <rect x="500" y="352" width="150" height="22" rx="11" fill="#C9D3EE"/>
+  <rect x="500" y="398" width="110" height="22" rx="11" fill="#C9D3EE"/>
+  <rect x="352" y="470" width="298" height="22" rx="11" fill="#C9D3EE"/>
+  <rect x="352" y="520" width="230" height="22" rx="11" fill="#C9D3EE"/>
+  <rect x="352" y="570" width="180" height="22" rx="11" fill="#C9D3EE"/>
+  <!-- fits-the-limit tick -->
+  <circle cx="680" cy="690" r="150" fill="#1B3C8C"/>
+  <circle cx="680" cy="690" r="124" fill="#F4B400"/>
+  <path d="M622 692 l40 40 l78 -86" fill="none" stroke="#1B3C8C" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
