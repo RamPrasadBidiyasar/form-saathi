@@ -140,8 +140,8 @@ class _TransferScreenState extends ConsumerState<TransferScreen> with PendingFil
         ],
         Text(
           context.tr(
-            'इंटरनेट की ज़रूरत नहीं। Windows पहली बार अनुमति माँगे तो "Allow" दबाएँ।',
-            'No internet needed. If Windows asks the first time, choose "Allow".',
+            'इंटरनेट की ज़रूरत नहीं। कंप्यूटर (Windows या Mac) पहली बार अनुमति माँगे तो "Allow" दबाएँ।',
+            'No internet needed. If Windows or Mac asks the first time, choose "Allow".',
           ),
           style: context.text.bodySmall,
         ),

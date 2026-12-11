@@ -3,10 +3,29 @@
 The everyday toolkit for e-Mitra / CSC operators and anyone who fills government forms.
 Photo and signature at the exact KB the form asks for, PDFs under the upload limit,
 ID-card and passport-photo printing, QR codes, Kruti Dev ↔ Unicode, and moving files
-between phone and computer. It runs on **Android and Windows** (Linux works too). Everything works offline,
+between phone and computer. It runs on **Android phones, Windows and Mac** (Linux works too). Everything works offline,
 and no file ever leaves the device.
 
 Hindi first, English one tap away.
+
+## On the phone
+
+![Form Saathi on an Android phone](docs/screenshots/phone.png)
+
+Share a photo or PDF from WhatsApp, Files or the gallery to **Form Saathi** and it opens
+with the tools that fit. Four tabs at the bottom: Tools, Transfer, Recent, Settings.
+
+## Download
+
+Get the latest build from [Releases](../../releases/latest):
+
+| Device | File | How to install |
+|---|---|---|
+| Android phone | `form-saathi-android.apk` | Open it and allow "install unknown apps" if asked. Very old 32-bit phones: `form-saathi-android-old-phones.apk`. |
+| Windows | `form-saathi-windows.zip` | Unzip and run `form_saathi.exe`. If Windows says "protected your PC": More info → Run anyway. |
+| Mac (Apple chip or Intel) | `form-saathi-mac.zip` | Open the zip and drag **Form Saathi** to Applications. The first time: right-click → Open → Open (or System Settings → Privacy & Security → Open Anyway). |
+
+## On the computer
 
 ![Home on Windows](docs/screenshots/home.png)
 
@@ -14,9 +33,9 @@ Hindi first, English one tap away.
 |---|---|
 | ![Photo tool](docs/screenshots/photo.png) | ![PDF pages](docs/screenshots/pages.png) |
 
-| Phone: QR maker and phone ↔ computer | Dark mode |
-|---|---|
-| ![Phone screens](docs/screenshots/phone.png) | ![Dark](docs/screenshots/dark.png) |
+| Dark mode |
+|---|
+| ![Dark](docs/screenshots/dark.png) |
 
 ## Tools
 
@@ -62,7 +81,7 @@ lib/
     router.dart    go_router with custom transitions
     transfer_server.dart  local HTTP server for phone ↔ computer
   features/        one folder per screen
-test/              unit tests for the ops and the transfer server
+test/              unit and widget tests: every tool, PDF and image ops, transfer, sharing
 ```
 
 - State: Riverpod 3. Navigation: go_router.
@@ -75,14 +94,15 @@ test/              unit tests for the ops and the transfer server
 ```bash
 flutter pub get
 flutter test
-flutter run -d windows     # or: -d android, -d linux
+flutter run -d windows     # or: -d android, -d macos, -d linux
 flutter build apk --release
 flutter build windows --release
+flutter build macos --release   # on a Mac
 ```
 
-Needs Flutter 3.50 or newer. Release APKs are signed with the debug key until you add your own `key.properties`; keep keystores out of git (already in `.gitignore`).
+Needs Flutter 3.50 or newer. Release APKs are signed with the app's own key (see [Android signing](#android-signing)); keep keystores out of git (already in `.gitignore`).
 
-CI (`.github/workflows/ci.yml`) runs analyze and tests on every push and builds the Android APK and the Windows app. Every green build on `main` is published automatically as a GitHub Release (`v0.1.<build number>`) with `form-saathi-android.apk` and `form-saathi-windows.zip`; the latest one is always at [Releases](../../releases/latest).
+CI (`.github/workflows/ci.yml`) runs analyze and tests on every push and builds the Android APK, the Windows app and the Mac app (checked to start on a Mac runner). Every green build on `main` is published automatically as a GitHub Release (`v0.1.<build number>`) with `form-saathi-android.apk`, `form-saathi-windows.zip` and `form-saathi-mac.zip`; the latest one is always at [Releases](../../releases/latest).
 
 ## Credits and licences
 
