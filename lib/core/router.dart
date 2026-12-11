@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/home/home_screen.dart';
 import '../features/home/recent_screen.dart';
 import '../features/home/shell.dart';
+import '../features/transfer/transfer_screen.dart';
 import '../features/settings/presets_screen.dart';
 import '../features/settings/settings_screen.dart';
 import 'design/tokens.dart';
@@ -45,11 +46,17 @@ CustomTransitionPage<void> _axis(GoRouterState s, Widget child) => CustomTransit
 
 GoRouter buildRouter({String initial = '/'}) => GoRouter(
   initialLocation: initial,
+  // Old links and `--tool=transfer` land on the tab.
+  redirect: (context, state) {
+    final p = state.uri.path;
+    return p.startsWith('/tool/') ? tabRoutes[p.substring(6)] : null;
+  },
   routes: [
     ShellRoute(
       builder: (context, state, child) => AppShell(location: state.uri.path, child: child),
       routes: [
         GoRoute(path: '/', pageBuilder: (c, s) => _fade(s, const HomeScreen())),
+        GoRoute(path: '/transfer', pageBuilder: (c, s) => _fade(s, const TransferScreen())),
         GoRoute(path: '/recent', pageBuilder: (c, s) => _fade(s, const RecentScreen())),
         GoRoute(
           path: '/settings',
@@ -71,7 +78,10 @@ GoRouter buildRouter({String initial = '/'}) => GoRouter(
 /// Opens a tool: pushed on phones (so Back returns home), replaced on
 /// Windows where the sidebar is always there.
 void openTool(BuildContext context, String id) {
-  if (Breakpoints.isWide(context)) {
+  final tab = tabRoutes[id];
+  if (tab != null) {
+    context.go(tab);
+  } else if (Breakpoints.isWide(context)) {
     context.go('/tool/$id');
   } else {
     context.push('/tool/$id');

@@ -174,7 +174,12 @@ ThemeData buildTheme(Brightness brightness) {
       backgroundColor: c.bg,
       indicatorColor: c.blueSoft,
       surfaceTintColor: Colors.transparent,
-      labelTextStyle: WidgetStatePropertyAll(text.labelSmall),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected)
+            ? text.labelSmall?.copyWith(color: c.blue, fontWeight: FontWeight.w800)
+            : text.labelSmall?.copyWith(color: c.muted),
+      ),
+      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(color: s.contains(WidgetState.selected) ? c.blue : c.muted, size: 24)),
       height: 68,
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: c.blue, linearTrackColor: c.blueSoft),

@@ -50,6 +50,9 @@ class ToolDef {
   final Pick? accepts;
   final String keywords;
 
+  /// Tools that are also a tab live at their own path.
+  String get route => tabRoutes[id] ?? '/tool/$id';
+
   bool matches(String q) {
     final s = q.trim().toLowerCase();
     if (s.isEmpty) return true;
@@ -207,6 +210,9 @@ final tools = <ToolDef>[
     builder: () => const TransferScreen(),
   ),
 ];
+
+/// Tool ids that are also a phone tab, and the tab's path.
+const tabRoutes = {'transfer': '/transfer'};
 
 ToolDef? toolById(String id) {
   for (final t in tools) {

@@ -10,11 +10,11 @@ import '../../core/files.dart';
 import '../../core/i18n.dart';
 import '../../core/router.dart';
 import '../../core/tools.dart';
-import '../../core/transfer_server.dart';
 import '../../core/widgets/editors.dart';
 import '../../core/widgets/motion.dart';
 import '../../core/widgets/results.dart';
 import '../../core/widgets/tool_scaffold.dart';
+import 'transfer_session.dart';
 
 /// Two-way file transfer between this device and any phone or laptop on
 /// the same Wi-Fi, or connected to this phone's hotspot (or the other way
@@ -27,66 +27,12 @@ class TransferScreen extends ConsumerStatefulWidget {
 }
 
 class _TransferScreenState extends ConsumerState<TransferScreen> {
-  late final TransferServer _server = TransferServer(
-    onFile: (f) {
-      if (mounted) setState(() => _received.insert(0, f));
-    },
-  );
-  final _received = <File>[];
-  List<String> _urls = const [];
-  int _urlIndex = 0;
-  bool _running = false;
-  bool _starting = false;
-  String? _error;
-
-  String? get _url => _urls.isEmpty ? null : _urls[_urlIndex.clamp(0, _urls.length - 1)];
-
-  @override
-  void dispose() {
-    _server.stop();
-    super.dispose();
-  }
-
-  Future<void> _start() async {
-    setState(() {
-      _starting = true;
-      _error = null;
-    });
-    try {
-      final urls = await _server.start();
-      if (!mounted) return;
-      setState(() {
-        _urls = urls;
-        _urlIndex = 0;
-        _starting = false;
-        _running = urls.isNotEmpty;
-        if (urls.isEmpty) {
-          _server.stop();
-          _error = context.tr('यह डिवाइस किसी Wi-Fi या हॉटस्पॉट से नहीं जुड़ा है', 'This device is not on a Wi-Fi network or hotspot');
-        }
-      });
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _starting = false;
-          _error = context.tr('शुरू नहीं हो पाया', 'Could not start');
-        });
-      }
-    }
-  }
-
-  Future<void> _stop() async {
-    await _server.stop();
-    setState(() {
-      _running = false;
-      _urls = const [];
-    });
-  }
+  TransferSession get _session => ref.read(transferProvider.notifier);
 
   Future<void> _share() async {
     final files = await pickFiles(Pick.any);
     if (files.isEmpty) return;
-    setState(() => _server.shared.addAll(files.map(File.new)));
+    _session.share(files.map(File.new));
   }
 
   /// Opens a received file in a tool that can use it.
@@ -117,6 +63,12 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
   Widget build(BuildContext context) {
     final c = context.fs;
     final wide = MediaQuery.sizeOf(context).width >= 760;
+    final t = ref.watch(transferProvider);
+    final error = switch (t.error) {
+      TransferError.offline => context.tr('यह डिवाइस किसी Wi-Fi या हॉटस्पॉट से नहीं जुड़ा है', 'This device is not on a Wi-Fi network or hotspot'),
+      TransferError.failed => context.tr('शुरू नहीं हो पाया', 'Could not start'),
+      null => null,
+    };
 
     final qr = Container(
       width: 260,
@@ -129,10 +81,10 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          QrImageView(data: _url ?? '-', padding: EdgeInsets.zero, backgroundColor: Colors.white),
+          QrImageView(data: t.url ?? '-', padding: EdgeInsets.zero, backgroundColor: Colors.white),
           const SizedBox(height: 10),
           SelectableText(
-            _url ?? '',
+            t.url ?? '',
             textAlign: TextAlign.center,
             style: const TextStyle(color: Color(0xFF15171C), fontSize: 13),
           ),
@@ -167,15 +119,15 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
               ],
             ),
           ),
-        if (_running && _urls.length > 1) ...[
+        if (t.running && t.urls.length > 1) ...[
           Text(context.tr('नेटवर्क (न खुले तो दूसरा चुनें)', 'Network (try another if it does not open)'), style: context.text.labelMedium),
           const SizedBox(height: Space.s),
           Wrap(
             spacing: Space.s,
             runSpacing: Space.s,
             children: [
-              for (final (i, u) in _urls.indexed)
-                ChoiceChip(label: Text(Uri.parse(u).host), selected: i == _urlIndex, onSelected: (_) => setState(() => _urlIndex = i)),
+              for (final (i, u) in t.urls.indexed)
+                ChoiceChip(label: Text(Uri.parse(u).host), selected: i == t.urlIndex, onSelected: (_) => _session.pickUrl(i)),
             ],
           ),
           const SizedBox(height: Space.m),
@@ -200,11 +152,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
         title: Text(_clean(f.path), overflow: TextOverflow.ellipsis),
         subtitle: Text(formatBytes(f.lengthSync())),
         trailing: sent
-            ? IconButton(
-                tooltip: context.tr('शेयर से हटाएँ', 'Stop sharing'),
-                icon: const Icon(Icons.close),
-                onPressed: () => setState(() => _server.shared.remove(f)),
-              )
+            ? IconButton(tooltip: context.tr('शेयर से हटाएँ', 'Stop sharing'), icon: const Icon(Icons.close), onPressed: () => _session.unshare(f))
             : Wrap(
                 children: [
                   TextButton(onPressed: () => _useIn(f), child: Text(context.tr('खोलें', 'Open'))),
@@ -217,13 +165,13 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
     final received = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(context.tr('मिली फ़ाइलें (${_received.length})', 'Received (${_received.length})'), style: context.text.titleSmall),
-        if (_received.isEmpty)
+        Text(context.tr('मिली फ़ाइलें (${t.received.length})', 'Received (${t.received.length})'), style: context.text.titleSmall),
+        if (t.received.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: Space.m),
-            child: Text(_running ? context.tr('फ़ाइलों का इंतज़ार…', 'Waiting for files…') : '—', style: context.text.bodySmall),
+            child: Text(t.running ? context.tr('फ़ाइलों का इंतज़ार…', 'Waiting for files…') : '—', style: context.text.bodySmall),
           ),
-        for (final f in _received) fileRow(f, sent: false),
+        for (final f in t.received) fileRow(f, sent: false),
       ],
     );
 
@@ -234,14 +182,14 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
           children: [
             Expanded(
               child: Text(
-                context.tr('दूसरे डिवाइस को भेजें (${_server.shared.length})', 'Send to the other device (${_server.shared.length})'),
+                context.tr('दूसरे डिवाइस को भेजें (${t.shared.length})', 'Send to the other device (${t.shared.length})'),
                 style: context.text.titleSmall,
               ),
             ),
             TextButton.icon(onPressed: _share, icon: const Icon(Icons.add), label: Text(context.tr('फ़ाइल जोड़ें', 'Add files'))),
           ],
         ),
-        if (_server.shared.isEmpty)
+        if (t.shared.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: Space.m),
             child: Text(
@@ -249,7 +197,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
               style: context.text.bodySmall,
             ),
           ),
-        for (final f in _server.shared) fileRow(f, sent: true),
+        for (final f in t.shared) fileRow(f, sent: true),
       ],
     );
 
@@ -261,9 +209,9 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
         padding: const EdgeInsets.all(Space.l),
         children: [
           FadeSwitch(
-            child: _running
+            child: t.running
                 ? Wrap(
-                    key: ValueKey('on$_urlIndex'),
+                    key: ValueKey('on${t.urlIndex}'),
                     spacing: Space.xl,
                     runSpacing: Space.xl,
                     children: [
@@ -276,10 +224,10 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       steps,
-                      if (_error != null)
+                      if (error != null)
                         Padding(
                           padding: const EdgeInsets.only(top: Space.m),
-                          child: Text(_error!, style: context.text.titleSmall?.copyWith(color: c.danger)),
+                          child: Text(error, style: context.text.titleSmall?.copyWith(color: c.danger)),
                         ),
                     ],
                   ),
@@ -302,10 +250,10 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
         ],
       ),
       bottom: ActionBar(
-        primary: _running
-            ? OutlinedButton.icon(onPressed: _stop, icon: const Icon(Icons.stop_circle_outlined), label: Text(context.tr('बंद करें', 'Stop')))
+        primary: t.running
+            ? OutlinedButton.icon(onPressed: _session.stop, icon: const Icon(Icons.stop_circle_outlined), label: Text(context.tr('बंद करें', 'Stop')))
             : FilledButton.icon(
-                onPressed: _starting ? null : _start,
+                onPressed: t.starting ? null : _session.start,
                 icon: const Icon(Icons.wifi_tethering),
                 label: Text(context.tr('जोड़ना शुरू करें', 'Start connection')),
               ),
