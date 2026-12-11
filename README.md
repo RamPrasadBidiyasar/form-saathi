@@ -83,7 +83,7 @@ flutter build windows --release
 
 Needs Flutter 3.50 or newer. Release APKs are signed with the debug key until you add your own `key.properties`; keep keystores out of git (already in `.gitignore`).
 
-CI (`.github/workflows/ci.yml`) runs analyze and tests on every push and builds the Android APK and the Windows app. Tagging `v*` attaches both to a GitHub release.
+CI (`.github/workflows/ci.yml`) runs analyze and tests on every push and builds the Android APK and the Windows app. Every green build on `main` is published automatically as a GitHub Release (`v0.1.<build number>`) with `form-saathi-android.apk` and `form-saathi-windows.zip`; the latest one is always at [Releases](../../releases/latest).
 
 ## Credits and licences
 

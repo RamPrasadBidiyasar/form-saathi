@@ -8,6 +8,8 @@ on:
 
 env:
   FLUTTER_VERSION: '3.50.3'
+  # Every build gets a higher number so a new APK installs over the old one.
+  BUILD_ARGS: --build-name=0.1.${{ github.run_number }} --build-number=${{ github.run_number }}
 
 jobs:
   check:
@@ -38,11 +40,17 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - run: flutter build apk --release --split-per-abi
+      - run: flutter build apk --release --split-per-abi $BUILD_ARGS
+      - name: Name the APKs
+        run: |
+          cd build/app/outputs/flutter-apk
+          mv app-arm64-v8a-release.apk   form-saathi-android.apk
+          mv app-armeabi-v7a-release.apk form-saathi-android-old-phones.apk
+          mv app-x86_64-release.apk      form-saathi-android-x86_64.apk
       - uses: actions/upload-artifact@v4
         with:
           name: android-apk
-          path: build/app/outputs/flutter-apk/*-release.apk
+          path: build/app/outputs/flutter-apk/form-saathi-*.apk
 
   windows:
     needs: check
@@ -54,7 +62,7 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - run: flutter build windows --release
+      - run: flutter build windows --release ${{ env.BUILD_ARGS }}
       - name: Zip
         shell: pwsh
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath form-saathi-windows.zip
@@ -63,8 +71,10 @@ jobs:
           name: windows
           path: form-saathi-windows.zip
 
+  # Every green build on main (or a v* tag) becomes a GitHub Release with
+  # the APKs and the Windows zip, downloadable without logging in.
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     needs: [android, windows]
     runs-on: ubuntu-latest
     permissions:
@@ -75,6 +85,18 @@ jobs:
           path: dist
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v0.1.{0}', github.run_number) }}
+          target_commitish: ${{ github.sha }}
+          name: Form Saathi ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('0.1.{0}', github.run_number) }}
+          make_latest: true
+          body: |
+            **Android phone:** download `form-saathi-android.apk` and open it. Allow "install unknown apps" if asked.
+            Very old phones (32-bit): `form-saathi-android-old-phones.apk`.
+
+            **Windows:** download `form-saathi-windows.zip`, unzip, run `form_saathi.exe`.
+            If Windows shows "protected your PC", click More info → Run anyway.
+
+            Built from ${{ github.sha }}.
           files: |
             dist/android-apk/*.apk
             dist/windows/form-saathi-windows.zip

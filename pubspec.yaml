@@ -1,7 +1,7 @@
 name: form_saathi
 description: "Form Saathi: an offline toolkit for the form-filling counter. Photo and signature sizing, document scans, PDFs, ID card printing and QR codes."
 publish_to: 'none'
-version: 1.0.0+1
+version: 0.1.0+1
 
 environment:
   sdk: ^3.14.0
