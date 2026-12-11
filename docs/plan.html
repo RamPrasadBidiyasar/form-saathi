@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Form Saathi plan</title>
+<meta name="claude:search" content="Product research, feature plan and app design for Form Saathi, an offline Flutter toolkit for Android and Windows that helps form-filling counter operators resize photos and signatures, scan documents, build and compress PDFs, print ID cards and make QR codes. Includes phone and desktop screen mock-ups, a feature roadmap, a design system and a technical stack.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a product brief someone will build from, calm and exact
+   IDEA the operator's counter: a stamped government slip, a token number, an A4 sheet ready to print
+   PICTURE the app itself: two phone screens and a Windows window, with real Hindi labels and real values
+   COLOUR white ground, ink, Jaipur blue as the dominant field, marigold as the one accent (stamp/ok)
+   TYPE Mukta for Devanagari and Latin, 800 for titles
+   LAYOUT title across the top, blue band holding the mock-ups beneath; then ruled sections in two columns, stacking under 600px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1120);--ink:light-dark(#15171c,#eceff7);--mut:light-dark(#555b66,#a4abbb);--blue:light-dark(#1b3c8c,#8fb0ff);--blueF:light-dark(#1b3c8c,#16244f);--pale:light-dark(#eaf0fc,#151d36);--mari:#f4b400;--rule:light-dark(#dde2ea,#283252);--card:light-dark(#ffffff,#121933)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Mukta,"Nirmala UI",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance;font-weight:800}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.1;letter-spacing:-.01em;margin:0 0 14px;font-weight:800;text-wrap:balance}
+h3{font-size:19px;margin:22px 0 6px;font-weight:800}
+p{margin:0 0 12px;max-width:70ch}
+.lede{font-size:19px;color:var(--mut);max-width:62ch}
+.nav{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--rule);background:var(--bg)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:600;font-size:15px}
+.nav a:hover,.nav a:focus-visible{background:var(--pale);outline:none}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+.hero{background:var(--blueF);color:#fff}
+.shots{display:grid;grid-template-columns:minmax(0,260px) minmax(0,260px) minmax(0,1fr);gap:28px;align-items:end}
+@media(max-width:980px){.shots{grid-template-columns:repeat(2,minmax(0,260px));justify-content:center}.desk{grid-column:1/-1}}
+@media(max-width:600px){.shots{grid-template-columns:minmax(0,280px)}.desk{display:none}}
+.cap{font-size:14px;color:#c9d6f5;margin-top:10px}
+.phone{background:#0b0d12;border-radius:34px;padding:10px;box-shadow:0 18px 0 -8px rgba(0,0,0,.25)}
+.scr{background:#fff;color:#15171c;border-radius:26px;overflow:hidden;height:520px;display:flex;flex-direction:column;font-size:14px;line-height:1.35}
+.sb{display:flex;justify-content:space-between;padding:8px 18px 4px;font-size:12px;font-weight:600}
+.ab{padding:6px 16px 10px;display:flex;justify-content:space-between;align-items:center}
+.ab b{font-size:20px;font-weight:800}
+.chip{background:#eaf0fc;color:#1b3c8c;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.srch{margin:0 16px 10px;border:1px solid #d3d9e4;border-radius:10px;padding:8px 12px;color:#6b7280;font-size:13px}
+.grp{padding:4px 16px 2px;font-size:12px;color:#6b7280;font-weight:600}
+.row{display:flex;gap:12px;align-items:center;padding:9px 16px;border-bottom:1px solid #eef1f5}
+.ic{width:34px;height:34px;border-radius:9px;background:#eaf0fc;display:grid;place-items:center;flex:none}
+.ic svg{width:18px;height:18px;stroke:#1b3c8c;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.row div b{display:block;font-weight:600;font-size:14px}.row div span{font-size:12px;color:#6b7280}
+.tabs{margin-top:auto;display:flex;justify-content:space-around;border-top:1px solid #e5e8ee;padding:8px 0 12px;font-size:11px;color:#6b7280}
+.tabs .on{color:#1b3c8c;font-weight:800}
+.ps{padding:0 16px;display:flex;flex-direction:column;gap:10px;flex:1}
+.seg{display:flex;background:#f0f2f6;border-radius:10px;padding:3px}.seg span{flex:1;text-align:center;padding:6px;border-radius:8px;font-weight:600;font-size:13px}.seg .on{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.pv{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:start}
+.ph{border:1px solid #d3d9e4;background:#f7f9fc}
+.ph svg{display:block;width:100%}
+.strip{font-size:9px;text-align:center;border-top:1px solid #d3d9e4;padding:2px;background:#fff;line-height:1.2}
+.kv{font-size:12px;color:#6b7280}.kv b{display:block;font-size:22px;color:#15171c;font-weight:800;line-height:1.1}
+.ok{display:inline-flex;gap:4px;align-items:center;background:#fff4cc;color:#6a4a00;border-radius:6px;padding:2px 8px;font-weight:600;font-size:12px;margin-top:4px}
+.fld{border:1px solid #d3d9e4;border-radius:10px;padding:6px 10px;font-size:13px}.fld span{display:block;font-size:11px;color:#6b7280}
+.btn{background:#1b3c8c;color:#fff;border-radius:12px;text-align:center;padding:11px;font-weight:800;margin:auto 0 14px}
+.desk{background:#0b0d12;border-radius:12px;padding:8px}
+.win{background:#fff;color:#15171c;border-radius:6px;overflow:hidden;display:grid;grid-template-columns:170px 1fr;height:420px;font-size:13px;line-height:1.35}
+.side{background:#f4f6fa;border-right:1px solid #e3e7ee;padding:12px 8px}
+.side div{padding:7px 10px;border-radius:7px}.side .on{background:#1b3c8c;color:#fff;font-weight:600}.side small{display:block;color:#6b7280;padding:10px 10px 4px;font-size:11px}
+.work{padding:14px 18px;display:flex;flex-direction:column;gap:10px}
+.work header{display:flex;justify-content:space-between;align-items:center}.work header b{font-size:18px;font-weight:800}
+.a4{flex:1;background:#eef1f6;display:grid;place-items:center;border-radius:6px}
+.sheet{background:#fff;width:200px;aspect-ratio:210/297;box-shadow:0 2px 6px rgba(0,0,0,.15);padding:18px 16px;display:grid;gap:10px;align-content:start;justify-items:center}
+.card{width:120px;aspect-ratio:85.6/54;border-radius:5px;border:1px solid #c7cfdd;background:linear-gradient(#e8eefb,#fff);position:relative}
+.card i{position:absolute;left:8px;top:10px;width:22px;height:28px;background:#cdd6e6;border-radius:2px}
+.card s{position:absolute;left:38px;right:10px;height:4px;background:#cdd6e6;border-radius:2px;text-decoration:none}
+.opts{display:flex;gap:8px;flex-wrap:wrap}.opts span{border:1px solid #d3d9e4;border-radius:8px;padding:4px 10px;font-size:12px}
+.top{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+.facts{margin:0;display:grid;gap:0;border-top:2px solid var(--ink)}
+.facts div{padding:9px 0;border-bottom:1px solid var(--rule)}
+.facts dt{font-size:14px;color:var(--mut);font-weight:600}
+.facts dd{margin:0;font-weight:800;font-size:17px;line-height:1.3}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.sec{border-top:1px solid var(--rule)}
+.tb{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:800;font-size:14px;color:var(--mut)}
+.tag{display:inline-block;border-radius:6px;padding:0 8px;font-weight:800;font-size:13px;white-space:nowrap}
+.v1{background:var(--blue);color:var(--bg)}.v2{background:var(--pale);color:var(--blue)}.v3{border:1px solid var(--rule);color:var(--mut)}
+ul{padding-left:20px;margin:0 0 12px}li{margin:3px 0}
+.note{border-left:4px solid var(--mari);padding:4px 0 4px 14px;margin:14px 0;max-width:70ch}
+.sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin:10px 0 16px}
+.sw div{border:1px solid var(--rule);border-radius:10px;overflow:hidden;font-size:14px}.sw i{display:block;height:54px}.sw p{margin:0;padding:6px 10px}
+.road{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:4px solid var(--blue)}
+.road div{padding:12px 14px 4px 0}.road b{display:block;font-size:15px;color:var(--blue)}
+@media(max-width:760px){.road{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+code{font-size:15px;background:var(--pale);padding:0 5px;border-radius:4px;overflow-wrap:anywhere}
+a{color:var(--blue)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{border:0;padding:2px 0;display:grid;grid-template-columns:7em 1fr;gap:8px}.stack td::before{content:attr(data-l);color:var(--mut);font-weight:600}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav class="nav" aria-label="Sections">
+<a href="#who">Who it's for</a><a href="#research">Research</a><a href="#features">Features</a><a href="#screens">Screens</a><a href="#design">Design system</a><a href="#tech">Tech</a><a href="#roadmap">Roadmap</a><a href="#questions">Open questions</a>
+</nav>
+
+<section class="band"><div class="in top"><div>
+<h1>Form Saathi: one offline app for the form-filling counter</h1>
+<p class="lede">An Android and Windows app for e-Mitra and cyber-café operators. It handles every job that sits around an online form: photo and signature to the exact size, document scans, PDFs under the size limit, ID card printing and QR codes. It works without internet, and customer documents never leave the device. “Form Saathi” is a working name.</p>
+</div>
+<dl class="facts"><div><dt>For</dt><dd>e-Mitra, CSC and cyber-café operators</dd></div><div><dt>Runs on</dt><dd>Android phones and Windows PCs</dd></div><div><dt>Internet</dt><dd>Not needed; files stay on the device</dd></div><div><dt>First release</dt><dd>10 tools in about 4 weeks</dd></div></dl>
+</div></section>
+
+<section class="band hero"><div class="in shots">
+<div>
+<div class="phone"><div class="scr">
+<div class="sb"><span>10:42</span><span>4G 78%</span></div>
+<div class="ab"><b>फ़ॉर्म साथी</b><span class="chip">हिंदी | EN</span></div>
+<div class="srch">टूल खोजें… (जैसे: साइन, PDF, QR)</div>
+<div class="grp">फ़ॉर्म के लिए</div>
+<div class="row"><span class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17c1-2 7-2 8 0"/></svg></span><div><b>फ़ोटो और साइन</b><span>सही KB और साइज़ में</span></div></div>
+<div class="row"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7V4h3M20 7V4h-3M4 17v3h3M20 17v3h-3M7 12h10"/></svg></span><div><b>दस्तावेज़ स्कैन</b><span>किनारे काटें, फ़ोटोकॉपी जैसा</span></div></div>
+<div class="row"><span class="ic"><svg viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h4"/></svg></span><div><b>PDF बनाएँ और जोड़ें</b><span>फ़ोटो से PDF, मर्ज, अलग करें</span></div></div>
+<div class="row"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 14l4 4 4-4M8 18V6M14 6h6M14 10h6M14 14h4"/></svg></span><div><b>साइज़ कम करें</b><span>PDF/फ़ोटो 200 KB से कम</span></div></div>
+<div class="grp">प्रिंट</div>
+<div class="row"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h4M7 14h7"/></svg></span><div><b>ID कार्ड प्रिंट</b><span>आगे-पीछे एक A4 पर</span></div></div>
+<div class="tabs"><span class="on">टूल</span><span>हाल के</span><span>रजिस्टर</span><span>सेटिंग</span></div>
+</div></div>
+<p class="cap">Home: one list of tools in Hindi, grouped by the job.</p>
+</div>
+
+<div>
+<div class="phone"><div class="scr">
+<div class="sb"><span>10:44</span><span>4G 78%</span></div>
+<div class="ab"><b>फ़ोटो और साइन</b><span class="chip">प्रीसेट</span></div>
+<div class="ps">
+<div class="seg"><span class="on">फ़ोटो</span><span>साइन</span><span>अंगूठा</span></div>
+<div class="fld"><span>प्रीसेट</span>SSO भर्ती: फ़ोटो 50–100 KB</div>
+<div class="pv">
+<div class="ph"><svg viewBox="0 0 70 90"><rect width="70" height="90" fill="#eef3fb"/><circle cx="35" cy="34" r="15" fill="#b9c4d6"/><path d="M8 90c2-22 52-22 54 0z" fill="#b9c4d6"/></svg><div class="strip">RAMESH KUMAR<br>11-12-2026</div></div>
+<div class="kv">फ़ाइल साइज़<b>68 KB</b><span class="ok"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>50–100 KB में</span><br><br>साइज़<b style="font-size:16px">350 × 450 px</b>JPG · 3.5 × 4.5 cm</div>
+</div>
+<div class="fld"><span>फ़ोटो के नीचे नाम और तारीख</span>चालू</div>
+<div class="fld"><span>बैकग्राउंड</span>सफ़ेद करें</div>
+<div class="btn">सेव करें और शेयर करें</div>
+</div>
+</div></div>
+<p class="cap">Photo &amp; sign: pick a preset and the app hits the size range itself.</p>
+</div>
+
+<div class="desk">
+<div class="win">
+<div class="side"><small>फ़ॉर्म के लिए</small><div>फ़ोटो और साइन</div><div>दस्तावेज़ स्कैन</div><div>PDF बनाएँ</div><div>साइज़ कम करें</div><small>प्रिंट</small><div class="on">ID कार्ड प्रिंट</div><div>पासपोर्ट फ़ोटो शीट</div><small>और</small><div>QR कोड</div><div>आयु गणना</div><div>ग्राहक रजिस्टर</div></div>
+<div class="work">
+<header><b>ID कार्ड प्रिंट</b><span class="chip">Ctrl+P प्रिंट</span></header>
+<div class="opts"><span>आधार</span><span>जन आधार</span><span>PAN</span><span>असली साइज़ 85.6 × 54 mm</span><span>कॉपी: 1</span></div>
+<div class="a4"><div class="sheet"><div class="card"><i></i><s style="top:12px"></s><s style="top:20px"></s><s style="top:28px;right:30px"></s></div><div class="card"><s style="top:12px;left:10px"></s><s style="top:20px;left:10px"></s><s style="top:28px;left:10px;right:40px"></s></div></div></div>
+</div>
+</div>
+<p class="cap">Windows: sidebar of tools, drag files onto the work area, print straight from the A4 preview.</p>
+</div>
+</div></section>
+
+<section class="band sec" id="who"><div class="in two">
+<div>
+<h2>Who it's for: the operator, not the customer</h2>
+<p>The main user is someone running an e-Mitra kiosk, a CSC centre or a cyber café, plus students and families who fill in forms at home. A normal day at the counter is a queue of customers, each with a form to fill. Before the form can be submitted, the operator has to:</p>
+<ul>
+<li>take a photo of the customer or a paper document on the phone, then move it to the PC</li>
+<li>crop it and shrink it to the exact KB and pixel size the portal wants, often retrying 3–4 times</li>
+<li>cut a signature out of white paper and make the ink dark enough</li>
+<li>join several pages into one PDF and get it under 200 KB, 500 KB or 1 MB</li>
+<li>print Aadhaar or Jan Aadhaar front and back on one sheet, or a sheet of passport photos</li>
+<li>convert Hindi between Kruti Dev and Unicode for typed applications</li>
+<li>work out the applicant's age on the exam's cut-off date</li>
+<li>show a payment QR and keep a note of who paid for what</li>
+</ul>
+</div>
+<div>
+<h3>What they use today</h3>
+<p>A mix of 5–10 websites and apps: online compressors, image-to-PDF sites, a resize site, a separate QR maker, MS Paint. Most of these sites <b>upload the customer's Aadhaar and photo to an unknown server</b>. They are full of ads, need internet, and each one works differently.</p>
+<h3>What we offer instead</h3>
+<p>One app, every tool following the same steps: <b>choose file → set options → see the result with its KB size → save, share or print</b>. Everything runs on the device. Hindi comes first, English is one tap away.</p>
+<div class="note">Design for the real setup: a Windows PC with a printer and scanner, an Android phone used as the camera, sometimes slow or no internet, and a customer waiting.</div>
+</div>
+</div></section>
+
+<section class="band sec" id="research"><div class="in two">
+<div>
+<h2>Research: every form asks for a different size</h2>
+<p>No single size works for every form. Each recruitment notice or service portal sets its own photo and signature limits. Examples found in public guides:</p>
+<div class="tb"><table class="stack">
+<thead><tr><th>Source</th><th>Photo</th><th>Signature</th></tr></thead>
+<tbody>
+<tr><td>Rajasthan SSO recruitment guide</td><td>50–100 KB</td><td>20–50 KB</td></tr>
+<tr><td>Some other recruiting bodies</td><td>20–50 KB</td><td>10–20 KB</td></tr>
+<tr><td>Typical PDF upload limit</td><td colspan="2">often 200 KB, sometimes 500 KB or 1 MB</td></tr>
+</tbody></table></div>
+<p style="font-size:14px;color:var(--mut);margin-top:8px">Sources: <a href="https://afri.icfre.gov.in/UserFiles/File/recruitment/2021/Instructions%20For%20Using%20Online%20SSO%20Portal.pdf">SSO portal instructions (ICFRE copy)</a>, <a href="https://www.scribd.com/document/872967685/Document">photo upload guide</a>, <a href="https://www.wps.com/blog/how-to-convert-jpg-to-pdf-under-200kb/">WPS: JPG to PDF under 200 KB</a>.</p>
+</div>
+<div>
+<h3>What this means for the product</h3>
+<ul>
+<li><b>Presets are the core feature, but they must be editable.</b> Ship a few starter presets, each labelled “check against the notification”. Operators save their own presets (name, KB range, px or cm, JPG or PDF) and can export them to share with other shops.</li>
+<li><b>The app hits the target size itself.</b> The operator types “50–100 KB” and the app adjusts quality and scale until the file fits, instead of making them guess.</li>
+<li><b>Name and date under the photo.</b> Some exams ask for this on the photo itself, so it is one switch.</li>
+<li><b>Privacy is the selling point.</b> Offline only, no account, and customer files go to a temporary job folder that clears itself after a set number of days.</li>
+<li><b>Hindi first.</b> Big touch targets, simple words, works on cheap Android phones and old Windows 10 PCs.</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band sec" id="features"><div class="in">
+<h2>Features, grouped by the job they do</h2>
+<p><span class="tag v1">v1</span> first release · <span class="tag v2">v2</span> next · <span class="tag v3">v3</span> later</p>
+<div class="tb"><table class="stack">
+<thead><tr><th>Module</th><th>Tool</th><th>What it does</th><th>When</th></tr></thead>
+<tbody>
+<tr><td>Photo &amp; sign</td><td>Photo / sign / thumb resizer</td><td>Crop to ratio, exact px or cm, target KB range, JPG/PNG; name and date strip; preset library</td><td><span class="tag v1">v1</span></td></tr>
+<tr><td>Photo &amp; sign</td><td>Signature cleaner</td><td>Turns paper into pure white, makes the ink darker, trims the edges</td><td><span class="tag v1">v1</span></td></tr>
+<tr><td>Photo &amp; sign</td><td>White background</td><td>Replaces the photo background with white or light blue, on the device</td><td><span class="tag v3">v3</span></td></tr>
+<tr><td>Scan</td><td>Document scanner</td><td>Camera or file in, corner crop, straighten, “photocopy” black-and-white filter, multi-page</td><td><span class="tag v1">v1</span></td></tr>
+<tr><td>PDF</td><td>Images → PDF</td><td>Reorder, A4 or fit page, margins, one PDF from many photos</td><td><span class="tag v1">v1</span></td></tr>
+<tr><td>PDF</td><td>Merge, split, reorder, rotate, delete pages</td><td>Visual page grid; take out just the pages a form needs</td><td><span class="tag v1">v1</span></td></tr>
+<tr><td>PDF</td><td>Compress to target size</td><td>“Make this under 200 KB”: lowers page image quality until it fits, shows the before and after size</td><td><span class="tag v1">v1</span></td></tr>
+<tr><td>PDF</td><td>PDF → JPG</td><td>When a portal wants an image of a certificate</td><td><span class="tag v2">v2</span></td></tr>
+<tr><td>PDF</td><td>Unlock e-Aadhaar PDF</td><td>Opens a password-protected PDF the customer owns, with a hint for the e-Aadhaar password format, and saves an unlocked copy</td><td><span class="tag v2">v2</span></td></tr>
+<tr><td>PDF</td><td>PDF → Word (text only)</td><td>Pulls text into a .docx for editing; honest about layout loss</td><td><span class="tag v3">v3</span></td></tr>
+<tr><td>Print</td><td>ID card print</td><td>Front and back of Aadhaar, Jan Aadhaar, PAN or Voter ID at real card size on one A4, multiple copies</td><td><span class="tag v1">v1</span></td></tr>
+<tr><td>Print</td><td>Passport photo sheet</td><td>8, 16 or 30 photos at 3.5 × 4.5 cm on A4 or 4×6 photo paper, with cut marks</td><td><span class="tag v1">v1</span></td></tr>
+<tr><td>QR</td><td>QR maker</td><td>URL, text, phone, Wi-Fi, and a UPI payment QR for the counter with an optional amount; save as PNG or print as a stand-up card</td><td><span class="tag v1">v1</span></td></tr>
+<tr><td>QR</td><td>QR reader</td><td>Read a QR from the camera or an image (e.g. the link on a certificate)</td><td><span class="tag v2">v2</span></td></tr>
+<tr><td>Hindi</td><td>Kruti Dev ↔ Unicode</td><td>Paste text, convert both ways, copy</td><td><span class="tag v2">v2</span></td></tr>
+<tr><td>Calculators</td><td>Age on a date</td><td>Age in years, months and days on an exam's cut-off date; date difference</td><td><span class="tag v1">v1</span></td></tr>
+<tr><td>Counter</td><td>Customer register</td><td>Name, mobile, service, charge, paid or pending; day total; export to Excel (CSV)</td><td><span class="tag v2">v2</span></td></tr>
+<tr><td>Counter</td><td>Job folders</td><td>One folder per customer visit; auto-delete after 1, 7 or 30 days</td><td><span class="tag v2">v2</span></td></tr>
+<tr><td>Counter</td><td>Phone → PC transfer</td><td>Send scans from the phone to the Windows app over the shop Wi-Fi, no cable or WhatsApp</td><td><span class="tag v3">v3</span></td></tr>
+</tbody></table></div>
+<div class="note">Not in scope: filling in government portals for the user, storing logins, or anything that copies a government logo or brand. The app prepares files; the operator submits them.</div>
+</div></section>
+
+<section class="band sec" id="screens"><div class="in two">
+<div>
+<h2>Screens and the one flow they share</h2>
+<p>Every tool uses the same four steps, so learning one teaches all of them:</p>
+<ol>
+<li><b>Choose</b>: camera, gallery or files. On Windows, drag and drop or Ctrl+O.</li>
+<li><b>Arrange</b>: crop, reorder pages, pick a preset.</li>
+<li><b>Check</b>: a big preview with the <b>final KB size</b> and a marigold “fits the limit” mark.</li>
+<li><b>Finish</b>: save, share (WhatsApp, Drive), or print.</li>
+</ol>
+<h3>Screen list</h3>
+<ul>
+<li>Home: tool list with search, recent files and pinned tools</li>
+<li>Tool workspace: the shared four-step screen</li>
+<li>Page grid: thumbnails, drag to reorder, tap to select, rotate</li>
+<li>Presets: list, add or edit, import or export</li>
+<li>Register: today's entries and day total (v2)</li>
+<li>Settings: language, save folder, auto-delete days, shop name for printouts</li>
+</ul>
+</div>
+<div>
+<h3>Phone and Windows layouts</h3>
+<p><b>Phone</b>: tool list, then a full-screen workspace with options in a bottom sheet and the main action always at the bottom within thumb reach.</p>
+<p><b>Windows</b>: a fixed sidebar of tools, the workspace in the middle and options in a right panel. Keyboard first: Ctrl+O open, Ctrl+S save, Ctrl+P print, Delete removes a page, arrow keys move pages.</p>
+<h3>Empty, busy and error states</h3>
+<ul>
+<li>Empty: one large drop zone, “फ़ाइल यहाँ छोड़ें या चुनें”</li>
+<li>Busy: progress per page and a Cancel button; heavy work runs in the background so the screen never freezes</li>
+<li>Can't reach the size: says how close it got (“सबसे कम 112 KB, फ़ोटो छोटी करें?”) and offers a one-tap fix</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band sec" id="design"><div class="in two">
+<div>
+<h2>Design system: a tidy government counter, not a gadget</h2>
+<p>The look borrows from the counter's own world: blue ink stamps, plain white forms, a yellow “OK” mark. It is calm and plain on purpose, because it has to be read quickly with a customer waiting.</p>
+<div class="sw">
+<div><i style="background:#1b3c8c"></i><p><b>Jaipur blue</b> #1B3C8C<br>actions, selected</p></div>
+<div><i style="background:#f4b400"></i><p><b>Marigold</b> #F4B400<br>“fits the limit” only</p></div>
+<div><i style="background:#15171c"></i><p><b>Ink</b> #15171C<br>text</p></div>
+<div><i style="background:#eaf0fc"></i><p><b>Pale blue</b> #EAF0FC<br>icon tiles, chips</p></div>
+<div><i style="background:#c62828"></i><p><b>Red</b> #C62828<br>errors only</p></div>
+</div>
+<p><b>Type</b>: Mukta (an open-source font that covers Hindi and English) at four sizes: 28 title, 18 tool name, 15 body, 12 help text. Numbers like “68 KB” are always large and bold.</p>
+</div>
+<div>
+<h3>Rules that keep it from looking AI-generated</h3>
+<ul>
+<li>A list of tools, not a grid of rainbow cards</li>
+<li>Thin line icons drawn in one style, no emoji, no 3D illustrations</li>
+<li>One blue, one marigold; no gradients, glass or glow</li>
+<li>Real Hindi copy written for operators (“साइज़ कम करें”, not a literal translation)</li>
+<li>Motion only where it explains something: a page sliding to its new place; 150 ms, off when the system says reduce motion</li>
+<li>Dark mode with the same layout, for long evening shifts</li>
+<li>48 px touch targets, and text that still fits at 130% system font size</li>
+</ul>
+<h3>Components to build once</h3>
+<p>Tool row · drop zone · size result card (KB + limit mark) · preset picker · page grid tile · bottom action bar · A4 print preview · bilingual text field.</p>
+</div>
+</div></section>
+
+<section class="band sec" id="tech"><div class="in two">
+<div>
+<h2>Tech: Flutter, fully offline, built from open-source parts</h2>
+<div class="tb"><table class="stack">
+<thead><tr><th>Need</th><th>Package</th></tr></thead>
+<tbody>
+<tr><td>Create PDFs</td><td><code>pdf</code></td></tr>
+<tr><td>Print and print preview</td><td><code>printing</code></td></tr>
+<tr><td>Render and read PDFs (Windows too)</td><td><code>pdfrx</code> (PDFium)</td></tr>
+<tr><td>Resize, compress, filters</td><td><code>image</code> (pure Dart)</td></tr>
+<tr><td>QR codes</td><td><code>qr_flutter</code>, <code>mobile_scanner</code> (v2)</td></tr>
+<tr><td>Files and drag-drop</td><td><code>file_picker</code>, <code>desktop_drop</code></td></tr>
+<tr><td>State, routes, storage</td><td><code>flutter_riverpod</code>, <code>go_router</code>, <code>drift</code></td></tr>
+<tr><td>Hindi and English</td><td><code>flutter_localizations</code> + ARB files</td></tr>
+</tbody></table></div>
+<p style="font-size:14px;color:var(--mut);margin-top:8px">We confirm each package's licence and Windows support when setting up the repo. Camera document scanning is easiest on Android; on Windows it starts as file import plus our own crop screen.</p>
+</div>
+<div>
+<h3>Structure</h3>
+<p>Each tool is a small module behind one shared <code>Tool</code> interface (name, icon, input types, options, run). The home list, search and Windows sidebar are all built from that registry, so adding a tool means adding one folder.</p>
+<p>Heavy image and PDF work runs in a background isolate with progress and cancel. The target-size search is one shared function: try a quality and scale, measure the bytes, narrow down, stop within the range or report the closest result.</p>
+<h3>Open-source code</h3>
+<p>We use well-licensed libraries for the hard parts (PDF engine, image codecs) and write the app ourselves. Mature PDF toolkits like <a href="https://github.com/Stirling-Tools/Stirling-PDF">Stirling-PDF</a> serve as a feature and UX reference. Any code we borrow keeps its licence notice in the repo.</p>
+<h3>Delivery</h3>
+<p>GitHub Actions builds an Android APK and a Windows installer on every release tag. Play Store and Microsoft Store can come later.</p>
+</div>
+</div></section>
+
+<section class="band sec" id="roadmap"><div class="in">
+<h2>Roadmap: a usable v1 in about four weeks</h2>
+<div class="road">
+<div><b>Week 1</b>Repo, theme, Hindi/English, home list, shared four-step workspace, Images → PDF</div>
+<div><b>Week 2</b>Photo &amp; sign with presets and target KB, signature cleaner, compress PDF to size</div>
+<div><b>Week 3</b>Merge/split page grid, scanner with crop and photocopy filter, ID card and passport sheet printing</div>
+<div><b>Week 4</b>QR maker and UPI QR, age calculator, Windows drag-drop and shortcuts, tests, release builds</div>
+</div>
+<p style="margin-top:16px">v2 adds the customer register, job folders, Kruti Dev converter, PDF → JPG, unlock PDF and the QR reader. Before v2, try v1 with two or three real operators and watch them use it.</p>
+</div></section>
+
+<section class="band sec" id="questions"><div class="in">
+<h2>Open questions to settle before coding</h2>
+<ol>
+<li><b>Name</b>: keep “Form Saathi”, or pick another (check the Play Store for clashes)?</li>
+<li><b>Presets</b>: which 10 forms does your area fill most often? Those become the starter presets, each checked against its official notification.</li>
+<li><b>Windows scanner</b>: should v1 talk to a flatbed scanner directly, or is “scan to a folder, then open in the app” enough?</li>
+<li><b>Register</b>: is the customer register needed in v1, or can it wait for v2?</li>
+<li><b>Language</b>: Hindi and English only, or also Rajasthani or Marwari labels later?</li>
+</ol>
+</div></section>
+</body>
+</html>

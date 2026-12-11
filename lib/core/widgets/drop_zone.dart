@@ -1,0 +1,138 @@
+import 'package:desktop_drop/desktop_drop.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../design/tokens.dart';
+import '../files.dart';
+import '../i18n.dart';
+
+/// The empty state of every tool: a large area to drop files on (Windows)
+/// or tap to choose (phone), with an optional camera button.
+class DropZone extends StatefulWidget {
+  const DropZone({
+    super.key,
+    required this.kind,
+    required this.onFiles,
+    this.multiple = true,
+    this.title,
+    this.hint,
+    this.camera = false,
+    this.icon = Icons.upload_file_outlined,
+  });
+
+  final Pick kind;
+  final bool multiple;
+  final bool camera;
+  final String? title;
+  final String? hint;
+  final IconData icon;
+  final ValueChanged<List<String>> onFiles;
+
+  @override
+  State<DropZone> createState() => _DropZoneState();
+}
+
+class _DropZoneState extends State<DropZone> {
+  bool _hover = false;
+  bool _busy = false;
+
+  Future<void> _pick() async {
+    setState(() => _busy = true);
+    try {
+      final files = await pickFiles(widget.kind, multiple: widget.multiple);
+      if (files.isNotEmpty) widget.onFiles(files);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _camera() async {
+    final f = await takePhoto();
+    if (f != null) widget.onFiles([f]);
+  }
+
+  Future<void> _dropped(DropDoneDetails d) async {
+    setState(() => _hover = false);
+    final paths = <String>[];
+    for (final x in d.files) {
+      if (!acceptsPath(widget.kind, x.name)) continue;
+      paths.add(await Jobs.instance.stage(x.name, await x.readAsBytes()));
+      if (!widget.multiple) break;
+    }
+    if (paths.isNotEmpty) widget.onFiles(paths);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.fs;
+    final what = switch (widget.kind) {
+      Pick.images => context.tr('फ़ोटो', 'photos'),
+      Pick.pdfs => 'PDF',
+      Pick.imagesOrPdfs => context.tr('फ़ोटो या PDF', 'photos or PDFs'),
+      Pick.any => context.tr('फ़ाइलें', 'files'),
+    };
+    final zone = AnimatedContainer(
+      duration: Motion.of(context, Motion.fast),
+      curve: Motion.curve,
+      padding: const EdgeInsets.symmetric(horizontal: Space.xl, vertical: Space.xxl + 8),
+      decoration: BoxDecoration(
+        color: _hover ? c.blueSoft : c.surface,
+        borderRadius: Radii.lg,
+        border: Border.all(color: _hover ? c.blue : c.rule, width: _hover ? 2 : 1),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AnimatedScale(
+            scale: _hover ? 1.08 : 1,
+            duration: Motion.of(context, Motion.fast),
+            child: Icon(widget.icon, size: 44, color: c.blue),
+          ),
+          const SizedBox(height: Space.m),
+          Text(
+            widget.title ?? (isDesktop ? context.tr('$what यहाँ छोड़ें', 'Drop $what here') : context.tr('$what चुनें', 'Choose $what')),
+            style: context.text.titleMedium,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            widget.hint ??
+                (isDesktop
+                    ? context.tr('या नीचे बटन से चुनें (Ctrl+O)', 'or use the button below (Ctrl+O)')
+                    : context.tr('फ़ाइलें इसी फ़ोन में रहती हैं', 'Files stay on this phone')),
+            style: context.text.bodySmall,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: Space.l),
+          Wrap(
+            spacing: Space.s,
+            runSpacing: Space.s,
+            alignment: WrapAlignment.center,
+            children: [
+              FilledButton.icon(
+                onPressed: _busy ? null : _pick,
+                icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.folder_open_outlined),
+                label: Text(context.tr('फ़ाइल चुनें', 'Choose file')),
+              ),
+              if (widget.camera && hasCamera)
+                OutlinedButton.icon(onPressed: _camera, icon: const Icon(Icons.photo_camera_outlined), label: Text(context.tr('कैमरा', 'Camera'))),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    return CallbackShortcuts(
+      bindings: {const SingleActivator(LogicalKeyboardKey.keyO, control: true): _pick},
+      child: Focus(
+        autofocus: isDesktop,
+        child: DropTarget(
+          onDragEntered: (_) => setState(() => _hover = true),
+          onDragExited: (_) => setState(() => _hover = false),
+          onDragDone: _dropped,
+          child: Padding(padding: const EdgeInsets.all(Space.l), child: zone),
+        ),
+      ),
+    );
+  }
+}

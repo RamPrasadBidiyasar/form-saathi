@@ -1,0 +1,33 @@
+import 'dart:typed_data';
+
+import 'package:image/image.dart' as img;
+import 'package:zxing2/qrcode.dart';
+
+import 'image_ops.dart';
+
+/// Finds and reads a QR code in a photo. Returns null if none is found.
+/// Tries a few sizes and both binarizers, since phone photos vary a lot.
+String? decodeQrFromImage(Uint8List bytes) {
+  final src = decodeUpright(bytes);
+  for (final maxDim in [1200, 800, 1800, 500]) {
+    var im = src;
+    final longest = im.width > im.height ? im.width : im.height;
+    if (longest > maxDim) {
+      im = im.width >= im.height ? img.copyResize(im, width: maxDim) : img.copyResize(im, height: maxDim);
+    }
+    final px = Int32List(im.width * im.height);
+    var i = 0;
+    for (final p in im) {
+      px[i++] = (p.r.toInt() << 16) | (p.g.toInt() << 8) | p.b.toInt();
+    }
+    final source = RGBLuminanceSource(im.width, im.height, px);
+    for (final bitmap in [BinaryBitmap(HybridBinarizer(source)), BinaryBitmap(GlobalHistogramBinarizer(source))]) {
+      try {
+        return QRCodeReader().decode(bitmap, hints: DecodeHints()..put(DecodeHintType.tryHarder)).text;
+      } on ReaderException {
+        // try the next combination
+      }
+    }
+  }
+  return null;
+}

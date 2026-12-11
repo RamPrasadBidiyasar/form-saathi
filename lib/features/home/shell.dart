@@ -1,0 +1,159 @@
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/design/tokens.dart';
+import '../../core/i18n.dart';
+import '../../core/tools.dart';
+import '../../core/widgets/tool_scaffold.dart';
+
+/// Adapts to the screen: a fixed sidebar of tools on Windows and wide
+/// screens, bottom tabs on phones (hidden inside a tool).
+class AppShell extends StatelessWidget {
+  const AppShell({super.key, required this.location, required this.child});
+  final String location;
+  final Widget child;
+
+  static const _tabs = ['/', '/recent', '/register', '/settings'];
+
+  int get _tabIndex {
+    if (location.startsWith('/recent')) return 1;
+    if (location.startsWith('/register')) return 2;
+    if (location.startsWith('/settings')) return 3;
+    return 0;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (Breakpoints.isWide(context)) {
+      return Scaffold(
+        body: Row(
+          children: [
+            SizedBox(width: 264, child: _Sidebar(location: location)),
+            VerticalDivider(width: 1, color: context.fs.rule),
+            Expanded(child: child),
+          ],
+        ),
+      );
+    }
+    final showTabs = _tabs.contains(location);
+    return Scaffold(
+      body: child,
+      bottomNavigationBar: AnimatedSwitcher(
+        duration: Motion.of(context, Motion.medium),
+        transitionBuilder: (c, a) => SizeTransition(sizeFactor: a, alignment: Alignment.topCenter, child: c),
+        child: showTabs
+            ? NavigationBar(
+                key: const ValueKey('tabs'),
+                selectedIndex: _tabIndex,
+                onDestinationSelected: (i) => context.go(_tabs[i]),
+                destinations: [
+                  NavigationDestination(icon: const Icon(Icons.apps_outlined), selectedIcon: const Icon(Icons.apps), label: context.tr('टूल', 'Tools')),
+                  NavigationDestination(
+                    icon: const Icon(Icons.history_outlined),
+                    selectedIcon: const Icon(Icons.history),
+                    label: context.tr('हाल की', 'Recent'),
+                  ),
+                  NavigationDestination(
+                    icon: const Icon(Icons.receipt_long_outlined),
+                    selectedIcon: const Icon(Icons.receipt_long),
+                    label: context.tr('रजिस्टर', 'Register'),
+                  ),
+                  NavigationDestination(
+                    icon: const Icon(Icons.settings_outlined),
+                    selectedIcon: const Icon(Icons.settings),
+                    label: context.tr('सेटिंग', 'Settings'),
+                  ),
+                ],
+              )
+            : const SizedBox.shrink(key: ValueKey('none')),
+      ),
+    );
+  }
+}
+
+class _Sidebar extends StatelessWidget {
+  const _Sidebar({required this.location});
+  final String location;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.fs;
+    Widget item({required IconData icon, required String label, required String path}) {
+      final selected = location == path || (path != '/' && location.startsWith('$path/'));
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: 1),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: Radii.sm,
+            onTap: () => context.go(path),
+            child: AnimatedContainer(
+              duration: Motion.of(context, Motion.fast),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(color: selected ? c.blue : Colors.transparent, borderRadius: Radii.sm),
+              child: Row(
+                children: [
+                  Icon(icon, size: 20, color: selected ? c.onBlue : c.blue),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      label,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.titleSmall?.copyWith(color: selected ? c.onBlue : c.ink, fontWeight: selected ? FontWeight.w800 : FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget head(String t) => Padding(
+      padding: const EdgeInsets.fromLTRB(Space.l + 2, Space.l, Space.l, Space.xs),
+      child: Text(t, style: context.text.labelSmall),
+    );
+
+    return ColoredBox(
+      color: c.surface,
+      child: SafeArea(
+        child: Column(
+          children: [
+            InkWell(
+              onTap: () => context.go('/'),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(Space.l, Space.l, Space.l, Space.s),
+                child: Row(
+                  children: [
+                    const ToolIcon(Icons.assignment_outlined, size: 34, selected: true),
+                    const SizedBox(width: Space.m),
+                    Text(context.tr('फ़ॉर्म साथी', 'Form Saathi'), style: context.text.titleLarge),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.only(bottom: Space.l),
+                children: [
+                  item(icon: Icons.home_outlined, label: context.tr('शुरू करें', 'Start'), path: '/'),
+                  for (final g in ToolGroup.values) ...[
+                    head(g.label.of(context)),
+                    for (final t in tools.where((t) => t.group == g)) item(icon: t.icon, label: t.title.of(context), path: '/tool/${t.id}'),
+                  ],
+                ],
+              ),
+            ),
+            Divider(height: 1, color: c.rule),
+            const SizedBox(height: Space.s),
+            item(icon: Icons.history_outlined, label: context.tr('हाल की फ़ाइलें', 'Recent files'), path: '/recent'),
+            item(icon: Icons.receipt_long_outlined, label: context.tr('ग्राहक रजिस्टर', 'Customer register'), path: '/register'),
+            item(icon: Icons.settings_outlined, label: context.tr('सेटिंग', 'Settings'), path: '/settings'),
+            const SizedBox(height: Space.s),
+          ],
+        ),
+      ),
+    );
+  }
+}

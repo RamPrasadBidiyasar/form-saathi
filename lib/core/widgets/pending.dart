@@ -1,0 +1,19 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../files.dart';
+
+/// Lets a tool pick up files chosen on the home screen.
+mixin PendingFilesMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
+  void onFiles(List<String> paths);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final files = ref.read(pendingFilesProvider.notifier).take();
+      if (files.isNotEmpty) onFiles(files);
+    });
+  }
+}
