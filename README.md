@@ -39,7 +39,6 @@ Hindi first, English one tap away.
 - **Kruti Dev ↔ Unicode** converter for old Hindi typing.
 - **Age calculator** on a cut-off date (years, months, days).
 - **Phone ↔ computer** in both directions over the same Wi-Fi, or with the laptop on the phone's hotspot. The other device needs only a browser: scan the QR, then send files up or download the ones shared from here. No internet, cable or app is needed on the other side. Each session gets a random link token and ends when you press Stop.
-- **Customer register** with service, charge and paid status; CSV export.
 
 Desktop extras: drag and drop files anywhere, Ctrl+O, and `form_saathi --tool=compress file.pdf` for "Open with" and "Send to".
 

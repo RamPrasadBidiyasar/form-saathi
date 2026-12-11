@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import '../features/home/home_screen.dart';
 import '../features/home/recent_screen.dart';
 import '../features/home/shell.dart';
-import '../features/register/register_screen.dart';
 import '../features/settings/presets_screen.dart';
 import '../features/settings/settings_screen.dart';
 import 'design/tokens.dart';
@@ -52,7 +51,6 @@ GoRouter buildRouter({String initial = '/'}) => GoRouter(
       routes: [
         GoRoute(path: '/', pageBuilder: (c, s) => _fade(s, const HomeScreen())),
         GoRoute(path: '/recent', pageBuilder: (c, s) => _fade(s, const RecentScreen())),
-        GoRoute(path: '/register', pageBuilder: (c, s) => _fade(s, const RegisterScreen())),
         GoRoute(
           path: '/settings',
           pageBuilder: (c, s) => _fade(s, const SettingsScreen()),

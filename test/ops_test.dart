@@ -133,16 +133,6 @@ void main() {
       expect(doc, contains('&lt;2&gt; &amp; more'));
       expect(z.findFile('[Content_Types].xml'), isNotNull);
     });
-
-    test('csv quotes and has a BOM for Excel', () {
-      expect(
-        toCsv([
-          ['a', 'b,c'],
-          ['"x"', 1],
-        ]),
-        '﻿a,"b,c"\r\n"""x""",1\r\n',
-      );
-    });
   });
   group('blank pages', () {
     test('white page with scanner dust counts as blank, text page does not', () {

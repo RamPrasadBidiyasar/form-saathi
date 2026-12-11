@@ -116,7 +116,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     context: context,
                     builder: (context) => AlertDialog(
                       title: Text(context.tr('सारी फ़ाइलें हटाएँ?', 'Delete all files?')),
-                      content: Text(context.tr('यह वापस नहीं होगा। रजिस्टर और सेटिंग नहीं हटेंगी।', 'This cannot be undone. The register and settings stay.')),
+                      content: Text(context.tr('यह वापस नहीं होगा। सेटिंग और प्रीसेट नहीं हटेंगे।', 'This cannot be undone. Settings and presets stay.')),
                       actions: [
                         TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.tr('रद्द करें', 'Cancel'))),
                         FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(context.tr('हटाएँ', 'Delete'))),

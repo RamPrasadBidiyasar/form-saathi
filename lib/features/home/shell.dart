@@ -12,12 +12,11 @@ class AppShell extends StatelessWidget {
   final String location;
   final Widget child;
 
-  static const _tabs = ['/', '/recent', '/register', '/settings'];
+  static const _tabs = ['/', '/recent', '/settings'];
 
   int get _tabIndex {
     if (location.startsWith('/recent')) return 1;
-    if (location.startsWith('/register')) return 2;
-    if (location.startsWith('/settings')) return 3;
+    if (location.startsWith('/settings')) return 2;
     return 0;
   }
 
@@ -51,11 +50,6 @@ class AppShell extends StatelessWidget {
                     icon: const Icon(Icons.history_outlined),
                     selectedIcon: const Icon(Icons.history),
                     label: context.tr('हाल की', 'Recent'),
-                  ),
-                  NavigationDestination(
-                    icon: const Icon(Icons.receipt_long_outlined),
-                    selectedIcon: const Icon(Icons.receipt_long),
-                    label: context.tr('रजिस्टर', 'Register'),
                   ),
                   NavigationDestination(
                     icon: const Icon(Icons.settings_outlined),
@@ -147,7 +141,6 @@ class _Sidebar extends StatelessWidget {
             Divider(height: 1, color: c.rule),
             const SizedBox(height: Space.s),
             item(icon: Icons.history_outlined, label: context.tr('हाल की फ़ाइलें', 'Recent files'), path: '/recent'),
-            item(icon: Icons.receipt_long_outlined, label: context.tr('ग्राहक रजिस्टर', 'Customer register'), path: '/register'),
             item(icon: Icons.settings_outlined, label: context.tr('सेटिंग', 'Settings'), path: '/settings'),
             const SizedBox(height: Space.s),
           ],

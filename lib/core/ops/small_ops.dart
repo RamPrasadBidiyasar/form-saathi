@@ -88,18 +88,6 @@ Uint8List buildDocx(List<String> pages) {
   return Uint8List.fromList(ZipEncoder().encode(a));
 }
 
-// ------------------------------------------------------------------ csv
-
-String toCsv(List<List<Object?>> rows) {
-  String cell(Object? v) {
-    final s = v?.toString() ?? '';
-    return RegExp(r'[",\n\r]').hasMatch(s) ? '"${s.replaceAll('"', '""')}"' : s;
-  }
-
-  // BOM so Excel opens Hindi text correctly.
-  return '﻿${rows.map((r) => r.map(cell).join(',')).join('\r\n')}\r\n';
-}
-
 // ------------------------------------------------------------------ pages
 
 /// Parses "1-3, 5, 8-" style page lists into 1-based page numbers.
