@@ -6,6 +6,7 @@ import '../features/home/home_screen.dart';
 import '../features/home/recent_screen.dart';
 import '../features/home/shell.dart';
 import '../features/transfer/transfer_screen.dart';
+import '../features/welcome/welcome_screen.dart';
 import '../features/settings/presets_screen.dart';
 import '../features/settings/settings_screen.dart';
 import 'design/tokens.dart';
@@ -52,6 +53,7 @@ GoRouter buildRouter({String initial = '/'}) => GoRouter(
     return p.startsWith('/tool/') ? tabRoutes[p.substring(6)] : null;
   },
   routes: [
+    GoRoute(path: '/welcome', pageBuilder: (c, s) => _fade(s, const WelcomeScreen())),
     ShellRoute(
       builder: (context, state, child) => AppShell(location: state.uri.path, child: child),
       routes: [

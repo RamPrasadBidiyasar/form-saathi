@@ -11,6 +11,7 @@ import 'core/design/theme.dart';
 import 'core/files.dart';
 import 'core/router.dart';
 import 'core/settings.dart';
+import 'features/welcome/welcome_screen.dart';
 
 /// Files and tool given on the command line, e.g.
 /// `form_saathi --tool=compress C:\scan.pdf` (Windows "Open with" / "Send to").
@@ -24,6 +25,7 @@ Future<void> main(List<String> args) async {
   final jobs = await Jobs.init();
   // Customer files are cleared after the chosen number of days.
   await jobs.cleanup(prefs.getInt('autoDeleteDays') ?? 7);
+  firstStart = !(prefs.getBool(onboardedKey) ?? false);
   for (final a in args) {
     if (a.startsWith('--tool=')) {
       launchTool = a.substring(7);
@@ -42,7 +44,16 @@ Future<void> main(List<String> args) async {
   );
 }
 
-final _router = buildRouter(initial: launchTool == null ? '/' : '/tool/$launchTool');
+/// True on the very first start; the welcome guide is shown then.
+bool firstStart = false;
+
+final _router = buildRouter(
+  initial: launchTool != null
+      ? '/tool/$launchTool'
+      : firstStart
+      ? '/welcome'
+      : '/',
+);
 
 class FormSaathiApp extends ConsumerWidget {
   const FormSaathiApp({super.key, this.router});

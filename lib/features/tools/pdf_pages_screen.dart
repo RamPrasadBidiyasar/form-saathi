@@ -167,6 +167,37 @@ class _PdfPagesScreenState extends ConsumerState<PdfPagesScreen> with PendingFil
     ],
   );
 
+  /// Removes the selected pages, with Undo in case of a wrong tap.
+  void _removeSelected() {
+    final removed = [
+      for (final (i, t) in _tiles.indexed)
+        if (t.selected) (i, t),
+    ];
+    if (removed.isEmpty) return;
+    setState(() {
+      _tiles.removeWhere((t) => t.selected);
+      _saved = false;
+    });
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(context.tr('${removed.length} पेज हटाए', '${removed.length} pages removed')),
+        action: SnackBarAction(
+          label: context.tr('वापस लाएँ', 'Undo'),
+          onPressed: () {
+            if (!mounted) return;
+            setState(() {
+              // Ascending order puts each page back exactly where it was.
+              for (final (i, t) in removed) {
+                _tiles.insert(i.clamp(0, _tiles.length), t);
+              }
+            });
+          },
+        ),
+      ),
+    );
+  }
+
   Future<void> _selectBlank() async {
     setState(() => _loading = true);
     final blank = <(String, int)>{};
@@ -279,11 +310,7 @@ class _PdfPagesScreenState extends ConsumerState<PdfPagesScreen> with PendingFil
                     }),
                     icon: const Icon(Icons.rotate_right),
                   ),
-                  IconButton(
-                    tooltip: context.tr('चुने पेज हटाएँ', 'Remove selected'),
-                    onPressed: () => setState(() => _tiles.removeWhere((t) => t.selected)),
-                    icon: const Icon(Icons.delete_outline),
-                  ),
+                  IconButton(tooltip: context.tr('चुने पेज हटाएँ', 'Remove selected'), onPressed: _removeSelected, icon: const Icon(Icons.delete_outline)),
                 ],
                 IconButton(
                   tooltip: context.tr('खाली पेज चुनें (स्कैन के पीछे वाले)', 'Select blank pages (empty scan backs)'),

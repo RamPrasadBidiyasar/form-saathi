@@ -108,6 +108,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
+                leading: const ToolIcon(Icons.school_outlined),
+                title: Text(context.tr('शुरुआती गाइड फिर देखें', 'Show the welcome guide again')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.go('/welcome'),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
                 leading: const ToolIcon(Icons.cleaning_services_outlined),
                 title: Text(context.tr('अभी सारी फ़ाइलें हटाएँ', 'Delete all files now')),
                 subtitle: Text(context.tr('हाल की फ़ाइलें और खोली गई फ़ाइलें', 'Recent and opened files')),

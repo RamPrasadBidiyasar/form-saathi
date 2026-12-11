@@ -90,3 +90,12 @@ CI (`.github/workflows/ci.yml`) runs analyze and tests on every push and builds 
 - The feature ideas for blank-page removal, split by size and multi-page layout came from the [Stirling-PDF](https://github.com/Stirling-Tools/Stirling-PDF) tool list (MIT). The code here is a separate Dart implementation.
 - [Mukta](https://fonts.google.com/specimen/Mukta) font, SIL Open Font License 1.1 (`assets/fonts/OFL.txt`).
 - PDFium through pdfrx (BSD-style licence).
+
+## Android signing
+
+Release APKs are signed with the app's own key when these repository secrets are set
+(Settings → Secrets and variables → Actions): `ANDROID_KEYSTORE_BASE64`,
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+Locally, put `android/key.properties` (storeFile, storePassword, keyAlias, keyPassword)
+next to the keystore. Without either, release builds use the debug key.
+Never commit the keystore or `key.properties`.

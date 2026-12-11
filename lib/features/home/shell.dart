@@ -138,7 +138,9 @@ class _Sidebar extends StatelessWidget {
                   children: [
                     const AppLogo(size: 34),
                     const SizedBox(width: Space.m),
-                    Text(context.tr('फ़ॉर्म साथी', 'Form Saathi'), style: context.text.titleLarge),
+                    Flexible(
+                      child: Text(context.tr('फ़ॉर्म साथी', 'Form Saathi'), style: context.text.titleLarge, overflow: TextOverflow.ellipsis, maxLines: 1),
+                    ),
                   ],
                 ),
               ),

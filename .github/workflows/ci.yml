@@ -40,7 +40,20 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+      # Signs with the app's own key when the repository secrets are set,
+      # so each new APK installs as an update over the previous one.
+      - name: Load signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        if: env.KEYSTORE_BASE64 != ''
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > android/release.jks
+          echo "ANDROID_KEYSTORE_PATH=release.jks" >> "$GITHUB_ENV"
       - run: flutter build apk --release --split-per-abi $BUILD_ARGS
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
       - name: Name the APKs
         run: |
           cd build/app/outputs/flutter-apk
