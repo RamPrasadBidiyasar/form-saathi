@@ -20,7 +20,11 @@ class Jobs {
 
   static Future<Jobs> init() async {
     final base = await getApplicationSupportDirectory();
-    final root = Directory(p.join(base.path, 'jobs'));
+    return initAt(Directory(p.join(base.path, 'jobs')));
+  }
+
+  /// Starts with an explicit folder (tests).
+  static Future<Jobs> initAt(Directory root) async {
     await root.create(recursive: true);
     return _instance = Jobs._(root);
   }

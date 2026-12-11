@@ -73,9 +73,24 @@ Future<Uint8List> imagesToPdf(List<Uint8List> images, {PageFit fit = PageFit.a4,
 
 // ---------------------------------------------------------------- pdfrx
 
-/// Opens a PDF. Throws [PdfPasswordException] when a password is needed.
-Future<PdfDocument> openPdf(String path, {String? password}) =>
-    PdfDocument.openFile(path, passwordProvider: password == null ? null : () => password, firstAttemptByEmptyPassword: password == null);
+/// Opens a PDF. Throws [PdfPasswordException] when a password is needed
+/// or the given one is wrong.
+Future<PdfDocument> openPdf(String path, {String? password}) {
+  // PDFium asks again after a wrong password; answer once, then give up,
+  // or a wrong password would loop forever.
+  var asked = false;
+  return PdfDocument.openFile(
+    path,
+    passwordProvider: password == null
+        ? null
+        : () {
+            if (asked) return null;
+            asked = true;
+            return password;
+          },
+    firstAttemptByEmptyPassword: password == null,
+  );
+}
 
 class PageRef {
   const PageRef(this.path, this.index, {this.quarterTurns = 0});

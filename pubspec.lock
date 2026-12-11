@@ -694,7 +694,7 @@ packages:
     source: hosted
     version: "3.7.0"
   pdfrx_engine:
-    dependency: transitive
+    dependency: "direct dev"
     description:
       name: pdfrx_engine
       sha256: "1a03fb2d61263ede11a4335027e72afa7ed30127e6f1e684ad69d043b11f471d"

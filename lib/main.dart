@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -44,7 +45,10 @@ Future<void> main(List<String> args) async {
 final _router = buildRouter(initial: launchTool == null ? '/' : '/tool/$launchTool');
 
 class FormSaathiApp extends ConsumerWidget {
-  const FormSaathiApp({super.key});
+  const FormSaathiApp({super.key, this.router});
+
+  /// Tests pass their own router; the app uses the one built from launch args.
+  final GoRouter? router;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -59,7 +63,7 @@ class FormSaathiApp extends ConsumerWidget {
       locale: Locale(s.language),
       supportedLocales: const [Locale('hi'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      routerConfig: _router,
+      routerConfig: router ?? _router,
     );
   }
 }

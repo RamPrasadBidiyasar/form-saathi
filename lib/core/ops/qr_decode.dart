@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
@@ -23,11 +24,28 @@ String? decodeQrFromImage(Uint8List bytes) {
     final source = RGBLuminanceSource(im.width, im.height, px);
     for (final bitmap in [BinaryBitmap(HybridBinarizer(source)), BinaryBitmap(GlobalHistogramBinarizer(source))]) {
       try {
-        return QRCodeReader().decode(bitmap, hints: DecodeHints()..put(DecodeHintType.tryHarder)).text;
+        return _text(QRCodeReader().decode(bitmap, hints: DecodeHints()..put(DecodeHintType.tryHarder)));
       } on ReaderException {
         // try the next combination
       }
     }
   }
   return null;
+}
+
+/// zxing guesses the text encoding and can get UTF-8 wrong, which garbles
+/// Hindi (e.g. a shop name in a UPI QR). If the code holds a single run of
+/// bytes that is valid UTF-8, use that; otherwise keep zxing's text.
+String _text(Result r) {
+  final segs = r.resultMetadata[ResultMetadataType.byteSegments];
+  if (segs is! List || segs.length != 1) return r.text;
+  final bytes = [for (final b in segs.single as List<int>) b & 0xFF];
+  if (bytes.every((b) => b < 0x80)) return r.text;
+  try {
+    // zxing yields one character per byte, so equal lengths mean the bytes
+    // were the whole text (no separate number or letter parts).
+    return r.text.length == bytes.length ? utf8.decode(bytes) : r.text;
+  } on FormatException {
+    return r.text;
+  }
 }
