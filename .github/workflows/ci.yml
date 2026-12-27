@@ -117,7 +117,13 @@ jobs:
   # Every green build on main (or a v* tag) becomes a GitHub Release with
   # the APKs, the Windows zip and the Mac zip, downloadable without logging in.
   release:
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    # GitHub's Mac machines are sometimes all busy; then the release still
+    # goes out with Android and Windows, and the Mac zip comes next time.
+    if: >-
+      always() && github.event_name == 'push' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) &&
+      needs.android.result == 'success' && needs.windows.result == 'success' &&
+      needs.macos.result != 'failure'
     needs: [android, windows, macos]
     runs-on: ubuntu-latest
     permissions:
@@ -144,6 +150,7 @@ jobs:
             (or System Settings → Privacy & Security → **Open Anyway**). After that it opens normally.
 
             Built from ${{ github.sha }}.
+          fail_on_unmatched_files: false
           files: |
             dist/android-apk/*.apk
             dist/windows/form-saathi-windows.zip
