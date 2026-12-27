@@ -13,7 +13,8 @@ Hindi first, English one tap away.
 ![Form Saathi on an Android phone](docs/screenshots/phone.png)
 
 Share a photo or PDF from WhatsApp, Files or the gallery to **Form Saathi** and it opens
-with the tools that fit. Four tabs at the bottom: Tools, Transfer, Recent, Settings.
+with the tools that fit. Home shows every tool on one screen as a grid, with two shortcuts on top
+(open a file, phone ↔ computer) and settings in the corner. No tab bar: each tool opens on top and Back returns home.
 
 ## Download
 
@@ -54,7 +55,7 @@ Get the latest build from [Releases](../../releases/latest):
 - **Passport photo sheet** on A4 or 4×6.
 
 **More**
-- **QR maker**: link, UPI payment, text, Wi-Fi, phone. **QR reader** from a photo or screenshot.
+- **QR maker**: link, text, Wi-Fi, phone. **QR reader** from a photo or screenshot.
 - **Kruti Dev ↔ Unicode** converter for old Hindi typing.
 - **Age calculator** on a cut-off date (years, months, days).
 - **Phone ↔ computer** in both directions over the same Wi-Fi, or with the laptop on the phone's hotspot. The other device needs only a browser: scan the QR, then send files up or download the ones shared from here. No internet, cable or app is needed on the other side. Each session gets a random link token and ends when you press Stop.

@@ -29,19 +29,7 @@ AgeResult ageOn(DateTime dob, DateTime asOf) {
   return AgeResult(y, m, d, b.difference(a).inDays);
 }
 
-// ------------------------------------------------------------------ upi
-
-/// Builds a UPI payment link (the text inside a payment QR).
-String upiUri({required String vpa, String name = '', double? amount, String note = ''}) {
-  final q = <String, String>{'pa': vpa.trim()};
-  if (name.trim().isNotEmpty) q['pn'] = name.trim();
-  if (amount != null && amount > 0) q['am'] = amount.toStringAsFixed(2);
-  q['cu'] = 'INR';
-  if (note.trim().isNotEmpty) q['tn'] = note.trim();
-  return 'upi://pay?${q.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&')}';
-}
-
-bool isValidVpa(String v) => RegExp(r'^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z][a-zA-Z0-9.\-]{1,64}$').hasMatch(v.trim());
+// ------------------------------------------------------------------ qr
 
 String wifiQr({required String ssid, String password = '', String security = 'WPA'}) {
   String esc(String s) => s.replaceAllMapped(RegExp(r'([\\;,:"])'), (m) => '\\${m[1]}');

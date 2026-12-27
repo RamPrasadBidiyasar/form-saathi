@@ -57,7 +57,7 @@ void main() {
     expect(find.text('WhatsApp में Share → फ़ॉर्म साथी'), findsOneWidget);
     await t.tap(find.text('शुरू करें'));
     await settle(t);
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.text('फ़ाइल खोलें'), findsOneWidget);
     expect(prefs.getBool(onboardedKey), isTrue);
     expect(t.takeException(), isNull);
   });
@@ -69,7 +69,7 @@ void main() {
     expect(find.text('PDF का हर काम'), findsOneWidget);
     await t.tap(find.text('छोड़ें'));
     await settle(t);
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.text('फ़ाइल खोलें'), findsOneWidget);
     expect(prefs.getBool(onboardedKey), isTrue);
   });
 

@@ -8,30 +8,15 @@ import '../../core/i18n.dart';
 import '../../core/settings.dart';
 import '../../core/widgets/tool_scaffold.dart';
 
-class SettingsScreen extends ConsumerStatefulWidget {
+class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
-  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
-}
-
-class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  late final _shop = TextEditingController(text: ref.read(settingsProvider).shopName);
-  late final _upi = TextEditingController(text: ref.read(settingsProvider).upiId);
-
-  @override
-  void dispose() {
-    _shop.dispose();
-    _upi.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(settingsProvider);
     final n = ref.read(settingsProvider.notifier);
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('सेटिंग', 'Settings')), automaticallyImplyLeading: false),
+      appBar: AppBar(title: Text(context.tr('सेटिंग', 'Settings')), automaticallyImplyLeading: !Breakpoints.isWide(context)),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -78,25 +63,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ],
                 ),
               ),
-              Section(
-                label: context.tr('दुकान', 'Shop'),
-                help: context.tr('QR कार्ड पर छपता है। कहीं भेजा नहीं जाता।', 'Printed on QR cards. Never sent anywhere.'),
-                child: Column(
-                  children: [
-                    TextField(
-                      controller: _shop,
-                      decoration: InputDecoration(labelText: context.tr('दुकान का नाम', 'Shop name')),
-                      onChanged: (v) => n.setShop(name: v),
-                    ),
-                    const SizedBox(height: Space.m),
-                    TextField(
-                      controller: _upi,
-                      decoration: const InputDecoration(labelText: 'UPI ID', hintText: 'shopname@okbank'),
-                      onChanged: (v) => n.setShop(upi: v),
-                    ),
-                  ],
-                ),
-              ),
               const Divider(height: Space.xl),
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -104,7 +70,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 title: Text(context.tr('फ़ोटो-साइन प्रीसेट', 'Photo & sign presets')),
                 subtitle: Text(context.tr('अपने फ़ॉर्म के साइज़ जोड़ें, बदलें, शेयर करें', 'Add, edit and share your form sizes')),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.go('/settings/presets'),
+                onTap: () => context.push('/settings/presets'),
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -117,7 +83,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 contentPadding: EdgeInsets.zero,
                 leading: const ToolIcon(Icons.cleaning_services_outlined),
                 title: Text(context.tr('अभी सारी फ़ाइलें हटाएँ', 'Delete all files now')),
-                subtitle: Text(context.tr('हाल की फ़ाइलें और खोली गई फ़ाइलें', 'Recent and opened files')),
+                subtitle: Text(context.tr('ऐप में बनी और खोली गई ग्राहकों की फ़ाइलें', 'Customer files made or opened in the app')),
                 onTap: () async {
                   final ok = await showDialog<bool>(
                     context: context,

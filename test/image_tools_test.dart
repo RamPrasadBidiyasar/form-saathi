@@ -131,7 +131,7 @@ void main() {
   group('QR reader', () {
     test('reads a link and Hindi text', () {
       expect(decodeQrFromImage(qrPng('https://sso.rajasthan.gov.in')), 'https://sso.rajasthan.gov.in');
-      expect(decodeQrFromImage(qrPng('upi://pay?pa=shop@okbank&pn=ई-मित्र')), 'upi://pay?pa=shop@okbank&pn=ई-मित्र');
+      expect(decodeQrFromImage(qrPng('ई-मित्र केंद्र, जयपुर')), 'ई-मित्र केंद्र, जयपुर');
     });
 
     test('reads a small QR inside a big photo', () {

@@ -48,7 +48,7 @@ ThemeData buildTheme(Brightness brightness) {
     labelLarge: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, height: 1.2),
     labelMedium: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, height: 1.2, color: c.muted),
     labelSmall: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, height: 1.2, color: c.muted),
-  ).apply(fontFamily: family);
+  ).apply(fontFamily: family, fontFamilyFallback: const ['sans-serif']);
 
   const transitions = PageTransitionsTheme(
     builders: {

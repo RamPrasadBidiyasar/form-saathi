@@ -34,7 +34,7 @@ String? decodeQrFromImage(Uint8List bytes) {
 }
 
 /// zxing guesses the text encoding and can get UTF-8 wrong, which garbles
-/// Hindi (e.g. a shop name in a UPI QR). If the code holds a single run of
+/// Hindi (e.g. a Hindi name or address). If the code holds a single run of
 /// bytes that is valid UTF-8, use that; otherwise keep zxing's text.
 String _text(Result r) {
   final segs = r.resultMetadata[ResultMetadataType.byteSegments];

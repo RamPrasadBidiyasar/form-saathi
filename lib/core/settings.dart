@@ -7,23 +7,16 @@ final prefsProvider = Provider<SharedPreferences>((ref) => throw UnimplementedEr
 
 @immutable
 class AppSettings {
-  const AppSettings({this.language = 'hi', this.themeMode = ThemeMode.system, this.autoDeleteDays = 7, this.shopName = '', this.upiId = ''});
+  const AppSettings({this.language = 'hi', this.themeMode = ThemeMode.system, this.autoDeleteDays = 7});
 
   final String language;
   final ThemeMode themeMode;
 
   /// Output files older than this are deleted at startup. 0 = never.
   final int autoDeleteDays;
-  final String shopName;
-  final String upiId;
 
-  AppSettings copyWith({String? language, ThemeMode? themeMode, int? autoDeleteDays, String? shopName, String? upiId}) => AppSettings(
-    language: language ?? this.language,
-    themeMode: themeMode ?? this.themeMode,
-    autoDeleteDays: autoDeleteDays ?? this.autoDeleteDays,
-    shopName: shopName ?? this.shopName,
-    upiId: upiId ?? this.upiId,
-  );
+  AppSettings copyWith({String? language, ThemeMode? themeMode, int? autoDeleteDays}) =>
+      AppSettings(language: language ?? this.language, themeMode: themeMode ?? this.themeMode, autoDeleteDays: autoDeleteDays ?? this.autoDeleteDays);
 }
 
 class SettingsNotifier extends Notifier<AppSettings> {
@@ -36,8 +29,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
       language: p.getString('language') ?? 'hi',
       themeMode: ThemeMode.values[(p.getInt('themeMode') ?? 0).clamp(0, 2)],
       autoDeleteDays: p.getInt('autoDeleteDays') ?? 7,
-      shopName: p.getString('shopName') ?? '',
-      upiId: p.getString('upiId') ?? '',
     );
   }
 
@@ -54,12 +45,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
   void setAutoDeleteDays(int v) {
     _p.setInt('autoDeleteDays', v);
     state = state.copyWith(autoDeleteDays: v);
-  }
-
-  void setShop({String? name, String? upi}) {
-    if (name != null) _p.setString('shopName', name.trim());
-    if (upi != null) _p.setString('upiId', upi.trim());
-    state = state.copyWith(shopName: name?.trim(), upiId: upi?.trim());
   }
 }
 

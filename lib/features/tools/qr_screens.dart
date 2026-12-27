@@ -15,7 +15,6 @@ import '../../core/files.dart';
 import '../../core/i18n.dart';
 import '../../core/ops/pdf_ops.dart';
 import '../../core/ops/small_ops.dart';
-import '../../core/settings.dart';
 import '../../core/widgets/drop_zone.dart';
 import '../../core/widgets/editors.dart';
 import '../../core/widgets/motion.dart';
@@ -23,7 +22,7 @@ import '../../core/widgets/pending.dart';
 import '../../core/widgets/results.dart';
 import '../../core/widgets/tool_scaffold.dart';
 
-enum QrType { link, upi, text, wifi, phone }
+enum QrType { link, text, wifi, phone }
 
 class QrMakerScreen extends ConsumerStatefulWidget {
   const QrMakerScreen({super.key});
@@ -36,7 +35,6 @@ class _QrMakerScreenState extends ConsumerState<QrMakerScreen> {
   QrType _type = QrType.link;
   final _a = TextEditingController();
   final _b = TextEditingController();
-  final _c = TextEditingController();
   final _title = TextEditingController();
   final _card = GlobalKey();
   bool _saved = false;
@@ -44,9 +42,7 @@ class _QrMakerScreenState extends ConsumerState<QrMakerScreen> {
   @override
   void initState() {
     super.initState();
-    final s = ref.read(settingsProvider);
-    _title.text = s.shopName;
-    for (final c in [_a, _b, _c, _title]) {
+    for (final c in [_a, _b, _title]) {
       c.addListener(_changed);
     }
   }
@@ -57,23 +53,17 @@ class _QrMakerScreenState extends ConsumerState<QrMakerScreen> {
 
   @override
   void dispose() {
-    for (final c in [_a, _b, _c, _title]) {
+    for (final c in [_a, _b, _title]) {
       c.dispose();
     }
     super.dispose();
   }
 
   void _setType(QrType t) {
-    final s = ref.read(settingsProvider);
     setState(() {
       _type = t;
       _a.clear();
       _b.clear();
-      _c.clear();
-      if (t == QrType.upi) {
-        _a.text = s.upiId;
-        _b.text = s.shopName;
-      }
       _saved = false;
     });
   }
@@ -84,9 +74,6 @@ class _QrMakerScreenState extends ConsumerState<QrMakerScreen> {
       case QrType.link:
         if (a.isEmpty) return null;
         return a.contains('://') ? a : 'https://$a';
-      case QrType.upi:
-        if (!isValidVpa(a)) return null;
-        return upiUri(vpa: a, name: _b.text, amount: double.tryParse(_c.text.trim()));
       case QrType.text:
         return a.isEmpty ? null : _a.text;
       case QrType.wifi:
@@ -97,11 +84,6 @@ class _QrMakerScreenState extends ConsumerState<QrMakerScreen> {
   }
 
   String get _caption => switch (_type) {
-    QrType.upi => [
-      context.tr('UPI से भुगतान करें', 'Pay with UPI'),
-      if ((double.tryParse(_c.text.trim()) ?? 0) > 0) '₹ ${_c.text.trim()}',
-      _a.text.trim(),
-    ].join('  ·  '),
     QrType.wifi => 'Wi-Fi: ${_a.text.trim()}',
     QrType.link => _a.text.trim(),
     QrType.phone => _a.text.trim(),
@@ -141,37 +123,6 @@ class _QrMakerScreenState extends ConsumerState<QrMakerScreen> {
           controller: _a,
           keyboardType: TextInputType.url,
           decoration: InputDecoration(labelText: context.tr('वेबसाइट या लिंक', 'Website or link'), hintText: 'sso.rajasthan.gov.in'),
-        ),
-      ],
-      QrType.upi => [
-        TextField(
-          controller: _a,
-          decoration: InputDecoration(
-            labelText: 'UPI ID',
-            hintText: 'shopname@okbank',
-            errorText: _a.text.isNotEmpty && !isValidVpa(_a.text) ? context.tr('UPI ID सही नहीं लग रही', 'This does not look like a UPI ID') : null,
-          ),
-        ),
-        const SizedBox(height: Space.m),
-        TextField(
-          controller: _b,
-          decoration: InputDecoration(labelText: context.tr('दुकान या नाम', 'Shop or name')),
-        ),
-        const SizedBox(height: Space.m),
-        TextField(
-          controller: _c,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(labelText: context.tr('राशि (चाहें तो)', 'Amount (optional)'), prefixText: '₹ '),
-        ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            onPressed: () {
-              ref.read(settingsProvider.notifier).setShop(upi: _a.text, name: _b.text);
-              showError(context, context.tr('सेटिंग में सेव हो गया', 'Saved in settings'));
-            },
-            child: Text(context.tr('यह UPI ID हमेशा के लिए सेव करें', 'Remember this UPI ID')),
-          ),
         ),
       ],
       QrType.text => [
@@ -268,7 +219,6 @@ class _QrMakerScreenState extends ConsumerState<QrMakerScreen> {
           children: [
             for (final (t, hi, en) in [
               (QrType.link, 'लिंक', 'Link'),
-              (QrType.upi, 'UPI भुगतान', 'UPI payment'),
               (QrType.text, 'टेक्स्ट', 'Text'),
               (QrType.wifi, 'Wi-Fi', 'Wi-Fi'),
               (QrType.phone, 'फ़ोन', 'Phone'),
@@ -366,7 +316,6 @@ class _QrReaderScreenState extends ConsumerState<QrReaderScreen> with PendingFil
     final t = _text;
     final uri = t == null ? null : Uri.tryParse(t);
     final isWeb = uri != null && (uri.scheme == 'http' || uri.scheme == 'https');
-    final isUpi = uri != null && uri.scheme == 'upi';
     return ToolScaffold(
       title: context.tr('QR पढ़ें', 'Read a QR code'),
       step: _image == null ? 0 : (t == null ? 1 : 2),
@@ -402,12 +351,6 @@ class _QrReaderScreenState extends ConsumerState<QrReaderScreen> with PendingFil
                                   Text(context.tr('QR में लिखा है', 'The QR says'), style: context.text.labelMedium),
                                   const SizedBox(height: 4),
                                   SelectableText(t, style: context.text.titleMedium),
-                                  if (isUpi) ...[
-                                    const SizedBox(height: Space.m),
-                                    Text('UPI: ${uri.queryParameters['pa'] ?? ''}', style: context.text.titleSmall),
-                                    if (uri.queryParameters['pn'] != null) Text(uri.queryParameters['pn']!, style: context.text.bodyMedium),
-                                    if (uri.queryParameters['am'] != null) Text('₹ ${uri.queryParameters['am']}', style: context.text.bodyMedium),
-                                  ],
                                 ],
                               ),
                       ),

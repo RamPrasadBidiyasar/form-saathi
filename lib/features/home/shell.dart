@@ -11,68 +11,26 @@ import '../../core/design/tokens.dart';
 import '../../core/i18n.dart';
 import '../../core/tools.dart';
 
-/// Adapts to the screen: a fixed sidebar of tools on Windows and wide
-/// screens, bottom tabs on phones (hidden inside a tool).
+/// Adapts to the screen: a fixed sidebar of tools on desktops and wide
+/// screens. Phones have no tab bar: home is the tool grid, and every
+/// other page opens on top of it with a back arrow.
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.location, required this.child});
   final String location;
   final Widget child;
 
-  static const _tabs = ['/', '/transfer', '/recent', '/settings'];
-
-  int get _tabIndex {
-    if (location.startsWith('/transfer')) return 1;
-    if (location.startsWith('/recent')) return 2;
-    if (location.startsWith('/settings')) return 3;
-    return 0;
-  }
-
   @override
   Widget build(BuildContext context) => ShareListener(child: _layout(context));
 
   Widget _layout(BuildContext context) {
-    if (Breakpoints.isWide(context)) {
-      return Scaffold(
-        body: Row(
-          children: [
-            SizedBox(width: 264, child: _Sidebar(location: location)),
-            VerticalDivider(width: 1, color: context.fs.rule),
-            Expanded(child: child),
-          ],
-        ),
-      );
-    }
-    final showTabs = _tabs.contains(location);
+    if (!Breakpoints.isWide(context)) return child;
     return Scaffold(
-      body: child,
-      bottomNavigationBar: AnimatedSwitcher(
-        duration: Motion.of(context, Motion.medium),
-        transitionBuilder: (c, a) => SizeTransition(sizeFactor: a, alignment: Alignment.topCenter, child: c),
-        child: showTabs
-            ? NavigationBar(
-                key: const ValueKey('tabs'),
-                selectedIndex: _tabIndex,
-                onDestinationSelected: (i) => context.go(_tabs[i]),
-                destinations: [
-                  NavigationDestination(icon: const Icon(Icons.apps_outlined), selectedIcon: const Icon(Icons.apps), label: context.tr('टूल', 'Tools')),
-                  NavigationDestination(
-                    icon: const LiveDot(child: Icon(Icons.wifi_outlined)),
-                    selectedIcon: const LiveDot(child: Icon(Icons.wifi)),
-                    label: context.tr('ट्रांसफ़र', 'Transfer'),
-                  ),
-                  NavigationDestination(
-                    icon: const Icon(Icons.history_outlined),
-                    selectedIcon: const Icon(Icons.history),
-                    label: context.tr('हालिया', 'Recent'),
-                  ),
-                  NavigationDestination(
-                    icon: const Icon(Icons.settings_outlined),
-                    selectedIcon: const Icon(Icons.settings),
-                    label: context.tr('सेटिंग', 'Settings'),
-                  ),
-                ],
-              )
-            : const SizedBox.shrink(key: ValueKey('none')),
+      body: Row(
+        children: [
+          SizedBox(width: 264, child: _Sidebar(location: location)),
+          VerticalDivider(width: 1, color: context.fs.rule),
+          Expanded(child: child),
+        ],
       ),
     );
   }
@@ -152,7 +110,7 @@ class _Sidebar extends StatelessWidget {
                   item(icon: Icons.home_outlined, label: context.tr('शुरू करें', 'Start'), path: '/'),
                   for (final g in ToolGroup.values) ...[
                     head(g.label.of(context)),
-                    for (final t in tools.where((t) => t.group == g && !tabRoutes.containsKey(t.id)))
+                    for (final t in tools.where((t) => t.group == g && !toolRoutes.containsKey(t.id)))
                       item(icon: t.icon, label: t.title.of(context), path: t.route),
                   ],
                 ],
@@ -161,7 +119,6 @@ class _Sidebar extends StatelessWidget {
             Divider(height: 1, color: c.rule),
             const SizedBox(height: Space.s),
             item(icon: Icons.wifi_outlined, label: context.tr('फ़ोन ↔ कंप्यूटर', 'Phone ↔ computer'), path: '/transfer', live: true),
-            item(icon: Icons.history_outlined, label: context.tr('हाल की फ़ाइलें', 'Recent files'), path: '/recent'),
             item(icon: Icons.settings_outlined, label: context.tr('सेटिंग', 'Settings'), path: '/settings'),
             const SizedBox(height: Space.s),
           ],

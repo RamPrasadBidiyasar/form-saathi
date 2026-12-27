@@ -25,12 +25,13 @@ enum ToolGroup {
   final Txt label;
 }
 
-/// Every tool is one entry here. The home list, search, the Windows
+/// Every tool is one entry here. The home grid, search, the desktop
 /// sidebar and "suggest a tool for this file" are all built from it.
 class ToolDef {
   const ToolDef({
     required this.id,
     required this.title,
+    required this.short,
     required this.subtitle,
     required this.icon,
     required this.group,
@@ -41,6 +42,9 @@ class ToolDef {
 
   final String id;
   final Txt title;
+
+  /// Two-line name for the phone grid.
+  final Txt short;
   final Txt subtitle;
   final IconData icon;
   final ToolGroup group;
@@ -50,8 +54,8 @@ class ToolDef {
   final Pick? accepts;
   final String keywords;
 
-  /// Tools that are also a tab live at their own path.
-  String get route => tabRoutes[id] ?? '/tool/$id';
+  /// Transfer lives at its own path; every other tool under /tool/.
+  String get route => toolRoutes[id] ?? '/tool/$id';
 
   bool matches(String q) {
     final s = q.trim().toLowerCase();
@@ -66,6 +70,7 @@ final tools = <ToolDef>[
   ToolDef(
     id: 'photo-sign',
     title: const Txt('फ़ोटो और साइन', 'Photo & signature'),
+    short: const Txt('फ़ोटो और साइन', 'Photo & sign'),
     subtitle: const Txt('सही KB और साइज़ में, नाम-तारीख के साथ', 'Exact KB and size, with name and date'),
     icon: Icons.portrait_outlined,
     group: ToolGroup.forms,
@@ -76,6 +81,7 @@ final tools = <ToolDef>[
   ToolDef(
     id: 'scan',
     title: const Txt('दस्तावेज़ स्कैन', 'Scan document'),
+    short: const Txt('स्कैन', 'Scan'),
     subtitle: const Txt('किनारे काटें, सीधा करें, फ़ोटोकॉपी जैसा', 'Crop edges, straighten, photocopy look'),
     icon: Icons.document_scanner_outlined,
     group: ToolGroup.forms,
@@ -86,6 +92,7 @@ final tools = <ToolDef>[
   ToolDef(
     id: 'images-pdf',
     title: const Txt('फ़ोटो से PDF', 'Images to PDF'),
+    short: const Txt('फ़ोटो से PDF', 'Images to PDF'),
     subtitle: const Txt('कई फ़ोटो को एक PDF में', 'Many photos into one PDF'),
     icon: Icons.picture_as_pdf_outlined,
     group: ToolGroup.forms,
@@ -96,6 +103,7 @@ final tools = <ToolDef>[
   ToolDef(
     id: 'compress',
     title: const Txt('साइज़ कम करें', 'Reduce size'),
+    short: const Txt('साइज़ कम करें', 'Reduce size'),
     subtitle: const Txt('PDF या फ़ोटो 200 KB से कम', 'PDF or photo under 200 KB'),
     icon: Icons.compress_outlined,
     group: ToolGroup.forms,
@@ -106,6 +114,7 @@ final tools = <ToolDef>[
   ToolDef(
     id: 'pdf-pages',
     title: const Txt('PDF जोड़ें और अलग करें', 'Merge & split PDF'),
+    short: const Txt('PDF जोड़ें, अलग करें', 'Merge & split'),
     subtitle: const Txt('पेज जोड़ें, हटाएँ, घुमाएँ · खाली पेज · 1 MB के हिस्से', 'Join, remove, rotate · blank pages · split by size'),
     icon: Icons.layers_outlined,
     group: ToolGroup.pdf,
@@ -116,6 +125,7 @@ final tools = <ToolDef>[
   ToolDef(
     id: 'pdf-images',
     title: const Txt('PDF से JPG', 'PDF to JPG'),
+    short: const Txt('PDF से JPG', 'PDF to JPG'),
     subtitle: const Txt('हर पेज की फ़ोटो', 'Each page as an image'),
     icon: Icons.image_outlined,
     group: ToolGroup.pdf,
@@ -126,6 +136,7 @@ final tools = <ToolDef>[
   ToolDef(
     id: 'unlock',
     title: const Txt('PDF का पासवर्ड हटाएँ', 'Remove PDF password'),
+    short: const Txt('पासवर्ड हटाएँ', 'Unlock PDF'),
     subtitle: const Txt('ई-आधार जैसी PDF, पासवर्ड पता हो तो', 'e.g. e-Aadhaar, when you know the password'),
     icon: Icons.lock_open_outlined,
     group: ToolGroup.pdf,
@@ -136,6 +147,7 @@ final tools = <ToolDef>[
   ToolDef(
     id: 'pdf-word',
     title: const Txt('PDF से Word', 'PDF to Word'),
+    short: const Txt('PDF से Word', 'PDF to Word'),
     subtitle: const Txt('सिर्फ़ टेक्स्ट, बदलने के लिए', 'Text only, for editing'),
     icon: Icons.description_outlined,
     group: ToolGroup.pdf,
@@ -146,6 +158,7 @@ final tools = <ToolDef>[
   ToolDef(
     id: 'id-card',
     title: const Txt('ID कार्ड प्रिंट', 'ID card print'),
+    short: const Txt('ID कार्ड प्रिंट', 'ID card print'),
     subtitle: const Txt('आगे-पीछे एक A4 पर, असली साइज़ में', 'Front and back on one A4, true size'),
     icon: Icons.badge_outlined,
     group: ToolGroup.print,
@@ -156,6 +169,7 @@ final tools = <ToolDef>[
   ToolDef(
     id: 'passport',
     title: const Txt('पासपोर्ट फ़ोटो शीट', 'Passport photo sheet'),
+    short: const Txt('पासपोर्ट फ़ोटो', 'Passport photos'),
     subtitle: const Txt('A4 या 4×6 पर कई फ़ोटो', 'Many photos on A4 or 4×6'),
     icon: Icons.grid_view_outlined,
     group: ToolGroup.print,
@@ -166,15 +180,17 @@ final tools = <ToolDef>[
   ToolDef(
     id: 'qr',
     title: const Txt('QR कोड बनाएँ', 'Make a QR code'),
-    subtitle: const Txt('लिंक, UPI भुगतान, Wi-Fi, टेक्स्ट', 'Link, UPI payment, Wi-Fi, text'),
+    short: const Txt('QR बनाएँ', 'Make QR'),
+    subtitle: const Txt('लिंक, Wi-Fi, टेक्स्ट, फ़ोन नंबर', 'Link, Wi-Fi, text, phone number'),
     icon: Icons.qr_code_2_outlined,
     group: ToolGroup.more,
-    keywords: 'qr url link upi payment wifi क्यूआर',
+    keywords: 'qr url link wifi phone text क्यूआर',
     builder: () => const QrMakerScreen(),
   ),
   ToolDef(
     id: 'qr-read',
     title: const Txt('QR पढ़ें', 'Read a QR code'),
+    short: const Txt('QR पढ़ें', 'Read QR'),
     subtitle: const Txt('फ़ोटो या कैमरे से', 'From a photo or the camera'),
     icon: Icons.qr_code_scanner_outlined,
     group: ToolGroup.more,
@@ -185,6 +201,7 @@ final tools = <ToolDef>[
   ToolDef(
     id: 'kruti',
     title: const Txt('कृतिदेव ↔ यूनिकोड', 'Kruti Dev ↔ Unicode'),
+    short: const Txt('कृतिदेव यूनिकोड', 'Kruti Dev'),
     subtitle: const Txt('हिंदी टेक्स्ट दोनों तरफ़ बदलें', 'Convert Hindi text both ways'),
     icon: Icons.translate_outlined,
     group: ToolGroup.more,
@@ -194,6 +211,7 @@ final tools = <ToolDef>[
   ToolDef(
     id: 'age',
     title: const Txt('आयु गणना', 'Age calculator'),
+    short: const Txt('आयु गणना', 'Age'),
     subtitle: const Txt('किसी तारीख पर उम्र, भर्ती के लिए', 'Age on a cut-off date'),
     icon: Icons.event_outlined,
     group: ToolGroup.more,
@@ -203,6 +221,7 @@ final tools = <ToolDef>[
   ToolDef(
     id: 'transfer',
     title: const Txt('फ़ोन ↔ कंप्यूटर', 'Phone ↔ computer'),
+    short: const Txt('फ़ोन ↔ कंप्यूटर', 'Phone ↔ PC'),
     subtitle: const Txt('Wi-Fi या हॉटस्पॉट पर फ़ाइलें भेजें-लें', 'Send and receive over Wi-Fi or hotspot'),
     icon: Icons.wifi_outlined,
     group: ToolGroup.more,
@@ -212,8 +231,8 @@ final tools = <ToolDef>[
   ),
 ];
 
-/// Tool ids that are also a phone tab, and the tab's path.
-const tabRoutes = {'transfer': '/transfer'};
+/// Tools with a page of their own outside /tool/, and its path.
+const toolRoutes = {'transfer': '/transfer'};
 
 ToolDef? toolById(String id) {
   for (final t in tools) {

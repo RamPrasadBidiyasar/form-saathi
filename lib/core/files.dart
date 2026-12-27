@@ -69,17 +69,6 @@ class Jobs {
     return f.writeAsBytes(bytes, flush: true);
   }
 
-  /// All output files, newest first.
-  Future<List<File>> recent() async {
-    if (!await root.exists()) return [];
-    final files = <File>[];
-    await for (final e in root.list(recursive: true)) {
-      if (e is File && !e.path.contains('${p.separator}_inputs${p.separator}')) files.add(e);
-    }
-    files.sort((a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
-    return files;
-  }
-
   static String _safe(String n) => n.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
 }
 

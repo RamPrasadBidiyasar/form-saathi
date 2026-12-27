@@ -84,7 +84,7 @@ void main() {
     await t.tap(find.descendant(of: find.byType(BottomSheet), matching: find.text('फ़ोटो से PDF')));
     await settle(t);
     expect(find.byType(BottomSheet), findsNothing);
-    expect(find.byType(NavigationBar), findsNothing, reason: 'the tool is open');
+    expect(find.byType(BackButton), findsOneWidget, reason: 'the tool is open');
     expect(find.text('फ़ोटो से PDF'), findsWidgets);
   });
 
