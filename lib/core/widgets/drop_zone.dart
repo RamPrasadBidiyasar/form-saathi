@@ -18,6 +18,8 @@ class DropZone extends StatefulWidget {
     this.hint,
     this.camera = false,
     this.icon = Icons.upload_file_outlined,
+    this.compact = false,
+    this.padding = const EdgeInsets.all(Space.l),
   });
 
   final Pick kind;
@@ -27,6 +29,10 @@ class DropZone extends StatefulWidget {
   final String? hint;
   final IconData icon;
   final ValueChanged<List<String>> onFiles;
+
+  /// One row instead of a tall area: icon, text, button. For the desktop home.
+  final bool compact;
+  final EdgeInsetsGeometry padding;
 
   @override
   State<DropZone> createState() => _DropZoneState();
@@ -71,55 +77,81 @@ class _DropZoneState extends State<DropZone> {
       Pick.imagesOrPdfs => context.tr('फ़ोटो या PDF', 'photos or PDFs'),
       Pick.any => context.tr('फ़ाइलें', 'files'),
     };
+    final title = Text(
+      widget.title ?? (isDesktop ? context.tr('$what यहाँ छोड़ें', 'Drop $what here') : context.tr('$what चुनें', 'Choose $what')),
+      style: context.text.titleMedium,
+      textAlign: widget.compact ? TextAlign.start : TextAlign.center,
+      maxLines: widget.compact ? 1 : null,
+      overflow: widget.compact ? TextOverflow.ellipsis : null,
+    );
+    final hint = Text(
+      widget.hint ??
+          (isDesktop
+              ? context.tr('या नीचे बटन से चुनें (Ctrl+O)', 'or use the button below (Ctrl+O)')
+              : context.tr('फ़ाइलें इसी फ़ोन में रहती हैं', 'Files stay on this phone')),
+      style: context.text.bodySmall,
+      textAlign: widget.compact ? TextAlign.start : TextAlign.center,
+      maxLines: widget.compact ? 2 : null,
+      overflow: widget.compact ? TextOverflow.ellipsis : null,
+    );
+    final icon = AnimatedScale(
+      scale: _hover ? 1.08 : 1,
+      duration: Motion.of(context, Motion.fast),
+      child: Icon(widget.icon, size: widget.compact ? 36 : 44, color: c.blue),
+    );
+    final buttons = Wrap(
+      spacing: Space.s,
+      runSpacing: Space.s,
+      alignment: WrapAlignment.center,
+      children: [
+        FilledButton.icon(
+          onPressed: _busy ? null : _pick,
+          icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.folder_open_outlined),
+          label: Text(context.tr('फ़ाइल चुनें', 'Choose file')),
+        ),
+        if (widget.camera && hasCamera)
+          OutlinedButton.icon(onPressed: _camera, icon: const Icon(Icons.photo_camera_outlined), label: Text(context.tr('कैमरा', 'Camera'))),
+      ],
+    );
     final zone = AnimatedContainer(
       duration: Motion.of(context, Motion.fast),
       curve: Motion.curve,
-      padding: const EdgeInsets.symmetric(horizontal: Space.xl, vertical: Space.xxl + 8),
+      padding: widget.compact
+          ? const EdgeInsets.symmetric(horizontal: Space.xl, vertical: Space.l)
+          : const EdgeInsets.symmetric(horizontal: Space.xl, vertical: Space.xxl + 8),
       decoration: BoxDecoration(
         color: _hover ? c.blueSoft : c.surface,
         borderRadius: Radii.lg,
         border: Border.all(color: _hover ? c.blue : c.rule, width: _hover ? 2 : 1),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AnimatedScale(
-            scale: _hover ? 1.08 : 1,
-            duration: Motion.of(context, Motion.fast),
-            child: Icon(widget.icon, size: 44, color: c.blue),
-          ),
-          const SizedBox(height: Space.m),
-          Text(
-            widget.title ?? (isDesktop ? context.tr('$what यहाँ छोड़ें', 'Drop $what here') : context.tr('$what चुनें', 'Choose $what')),
-            style: context.text.titleMedium,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            widget.hint ??
-                (isDesktop
-                    ? context.tr('या नीचे बटन से चुनें (Ctrl+O)', 'or use the button below (Ctrl+O)')
-                    : context.tr('फ़ाइलें इसी फ़ोन में रहती हैं', 'Files stay on this phone')),
-            style: context.text.bodySmall,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: Space.l),
-          Wrap(
-            spacing: Space.s,
-            runSpacing: Space.s,
-            alignment: WrapAlignment.center,
-            children: [
-              FilledButton.icon(
-                onPressed: _busy ? null : _pick,
-                icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.folder_open_outlined),
-                label: Text(context.tr('फ़ाइल चुनें', 'Choose file')),
-              ),
-              if (widget.camera && hasCamera)
-                OutlinedButton.icon(onPressed: _camera, icon: const Icon(Icons.photo_camera_outlined), label: Text(context.tr('कैमरा', 'Camera'))),
-            ],
-          ),
-        ],
-      ),
+      child: widget.compact
+          ? Row(
+              children: [
+                icon,
+                const SizedBox(width: Space.l),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [title, const SizedBox(height: 4), hint],
+                  ),
+                ),
+                const SizedBox(width: Space.l),
+                buttons,
+              ],
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                icon,
+                const SizedBox(height: Space.m),
+                title,
+                const SizedBox(height: 6),
+                hint,
+                const SizedBox(height: Space.l),
+                buttons,
+              ],
+            ),
     );
 
     return CallbackShortcuts(
@@ -130,7 +162,7 @@ class _DropZoneState extends State<DropZone> {
           onDragEntered: (_) => setState(() => _hover = true),
           onDragExited: (_) => setState(() => _hover = false),
           onDragDone: _dropped,
-          child: Padding(padding: const EdgeInsets.all(Space.l), child: zone),
+          child: Padding(padding: widget.padding, child: zone),
         ),
       ),
     );

@@ -100,83 +100,103 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
+  /// Desktop and wide screens, beside the sidebar: heading with search and
+  /// language, a drop bar for "which tool for this file?" next to the
+  /// transfer card, then every tool as a card with its description.
   Widget _wide(Widget search, List<ToolDef> shown, Widget noMatch) {
     final settings = ref.watch(settingsProvider);
-    final list = <Widget>[];
-    var n = 0;
-    for (final g in ToolGroup.values) {
-      final inGroup = shown.where((t) => t.group == g).toList();
-      if (inGroup.isEmpty) continue;
-      list.add(
-        Padding(
-          padding: const EdgeInsets.fromLTRB(Space.l, Space.l, Space.l, Space.xs),
-          child: Text(g.label.of(context), style: context.text.labelMedium),
-        ),
-      );
-      for (final t in inGroup) {
-        list.add(
-          EnterFade(
-            key: ValueKey('${t.id}-$_q'),
-            delay: Duration(milliseconds: 18 * n++),
-            child: _ToolRow(tool: t),
-          ),
-        );
-      }
-    }
-    if (list.isEmpty) list.add(noMatch);
+    final searching = _q.trim().isNotEmpty;
+    final language = SegmentedButton<String>(
+      showSelectedIcon: false,
+      segments: const [
+        ButtonSegment(value: 'hi', label: Text('हिंदी')),
+        ButtonSegment(value: 'en', label: Text('EN')),
+      ],
+      selected: {settings.language},
+      onSelectionChanged: (s) => ref.read(settingsProvider.notifier).setLanguage(s.first),
+    );
+    final heading = Text(
+      context.tr('आज किस फ़ॉर्म की तैयारी है?', 'What are we preparing today?'),
+      style: context.text.headlineMedium,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
 
     return Scaffold(
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 980),
-            child: CustomScrollView(
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(Space.l, Space.l, Space.l, Space.s),
-                    child: Row(
-                      children: [
-                        Expanded(child: Text(context.tr('आज किस फ़ॉर्म की तैयारी है?', 'What are we preparing today?'), style: context.text.headlineMedium)),
-                        SegmentedButton<String>(
-                          showSelectedIcon: false,
-                          segments: const [
-                            ButtonSegment(value: 'hi', label: Text('हिंदी')),
-                            ButtonSegment(value: 'en', label: Text('EN')),
+            constraints: const BoxConstraints(maxWidth: 1080),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                // Search sits beside the heading when there is room.
+                final roomy = box.maxWidth >= 960;
+                return CustomScrollView(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(Space.l, Space.l, Space.l, 0),
+                        child: Row(
+                          children: [
+                            Expanded(child: heading),
+                            if (roomy) SizedBox(width: 340, child: _bareSearch(search)),
+                            const SizedBox(width: Space.m),
+                            language,
                           ],
-                          selected: {settings.language},
-                          onSelectionChanged: (s) => ref.read(settingsProvider.notifier).setLanguage(s.first),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: DropZone(
-                    kind: Pick.imagesOrPdfs,
-                    onFiles: _suggest,
-                    icon: Icons.auto_awesome_motion_outlined,
-                    title: context.tr('फ़ाइल चुनें, हम सही टूल बताएँगे', 'Choose a file, we will suggest the tool'),
-                    hint: context.tr('फ़ोटो या PDF · सब कुछ इसी डिवाइस पर रहता है', 'Photo or PDF · everything stays on this device'),
-                  ),
-                ),
-                SliverToBoxAdapter(child: search),
-                SliverPadding(
-                  padding: const EdgeInsets.only(bottom: Space.xl),
-                  sliver: SliverToBoxAdapter(
-                    child: Wrap(
-                      children: [for (final w in list) SizedBox(width: w is EnterFade ? 490 : double.infinity, child: w)],
-                    ),
-                  ),
-                ),
-              ],
+                    if (!roomy) SliverToBoxAdapter(child: search),
+                    if (!searching)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(Space.l, Space.m, Space.l, 0),
+                          child: SizedBox(
+                            height: 104,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: DropZone(
+                                    kind: Pick.imagesOrPdfs,
+                                    onFiles: _suggest,
+                                    compact: true,
+                                    padding: EdgeInsets.zero,
+                                    icon: Icons.auto_awesome_motion_outlined,
+                                    title: context.tr('फ़ाइल यहाँ छोड़ें', 'Drop a file here'),
+                                    hint: context.tr(
+                                      'हम सही टूल बताएँगे · फ़ोटो या PDF · या बटन से चुनें (Ctrl+O)',
+                                      'We suggest the tool · photo or PDF · or use the button (Ctrl+O)',
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: Space.m),
+                                const SizedBox(width: 250, child: _TransferCard()),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (shown.isEmpty)
+                      SliverToBoxAdapter(child: noMatch)
+                    else
+                      SliverToBoxAdapter(
+                        child: _ToolGrid(tools: shown, cards: true, includeTransfer: searching),
+                      ),
+                    const SliverToBoxAdapter(child: SizedBox(height: Space.xl)),
+                  ],
+                );
+              },
             ),
           ),
         ),
       ),
     );
   }
+
+  /// The search field without its outer padding, for the heading row.
+  Widget _bareSearch(Widget padded) => (padded as Padding).child!;
 }
 
 /// Logo and name, then a one-tap language switch and settings.
@@ -232,7 +252,6 @@ class _ShortcutsState extends ConsumerState<_Shortcuts> {
   @override
   Widget build(BuildContext context) {
     final c = context.fs;
-    final live = ref.watch(transferProvider.select((s) => s.running));
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.l, Space.xs, Space.l, 0),
       child: IntrinsicHeight(
@@ -253,20 +272,30 @@ class _ShortcutsState extends ConsumerState<_Shortcuts> {
               ),
             ),
             const SizedBox(width: Space.m),
-            Expanded(
-              child: _ShortcutCard(
-                key: const ValueKey('transfer'),
-                background: c.blueSoft,
-                foreground: c.ink,
-                icon: LiveDot(child: Icon(live ? Icons.wifi : Icons.wifi_outlined, color: c.blue)),
-                title: context.tr('फ़ोन ↔ कंप्यूटर', 'Phone ↔ computer'),
-                subtitle: live ? context.tr('चालू है', 'Connected') : context.tr('Wi-Fi से भेजें-लें', 'Send over Wi-Fi'),
-                onTap: () => openTool(context, 'transfer'),
-              ),
-            ),
+            const Expanded(child: _TransferCard()),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Phone ↔ computer; says so when a connection is running.
+class _TransferCard extends ConsumerWidget {
+  const _TransferCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.fs;
+    final live = ref.watch(transferProvider.select((s) => s.running));
+    return _ShortcutCard(
+      key: const ValueKey('transfer'),
+      background: c.blueSoft,
+      foreground: c.ink,
+      icon: LiveDot(child: Icon(live ? Icons.wifi : Icons.wifi_outlined, color: c.blue)),
+      title: context.tr('फ़ोन ↔ कंप्यूटर', 'Phone ↔ computer'),
+      subtitle: live ? context.tr('चालू है', 'Connected') : context.tr('Wi-Fi से भेजें-लें', 'Send over Wi-Fi'),
+      onTap: () => openTool(context, 'transfer'),
     );
   }
 }
@@ -316,19 +345,28 @@ class _ShortcutCard extends StatelessWidget {
   }
 }
 
-/// All tools, grouped, as icon tiles. Phone ↔ computer has its own
-/// shortcut above, so it is left out here.
+/// All tools, grouped: icon tiles on phones, cards with a description on
+/// wide screens. Phone ↔ computer has its own card above, so it is left
+/// out unless it matches a search.
 class _ToolGrid extends StatelessWidget {
-  const _ToolGrid({required this.tools});
+  const _ToolGrid({required this.tools, this.cards = false, this.includeTransfer = false});
   final List<ToolDef> tools;
+  final bool cards;
+  final bool includeTransfer;
 
   @override
   Widget build(BuildContext context) {
+    final shown = [
+      for (final t in tools)
+        if (includeTransfer || !toolRoutes.containsKey(t.id)) t,
+    ];
     return LayoutBuilder(
       builder: (context, box) {
         final inner = box.maxWidth - Space.l * 2;
-        final columns = (inner / 80).floor().clamp(3, 6);
-        final tileWidth = inner / columns;
+        final gap = cards ? Space.m : 0.0;
+        // Groups hold 4 or 2 tools, so cards go 4 or 2 to a row: no lone cards.
+        final columns = cards ? (inner >= 4 * 210 ? 4 : 2) : (inner / 80).floor().clamp(3, 6);
+        final width = (inner - gap * (columns - 1)) / columns;
         var n = 0;
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: Space.l),
@@ -336,20 +374,22 @@ class _ToolGrid extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (final g in ToolGroup.values)
-                if (tools.any((t) => t.group == g && !toolRoutes.containsKey(t.id))) ...[
+                if (shown.any((t) => t.group == g)) ...[
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(Space.xs, Space.m, Space.xs, 2),
+                    padding: EdgeInsets.fromLTRB(Space.xs, cards ? Space.l : Space.m, Space.xs, cards ? Space.s : 2),
                     child: Text(g.label.of(context), style: context.text.labelMedium),
                   ),
                   Wrap(
+                    spacing: gap,
+                    runSpacing: gap,
                     children: [
-                      for (final t in tools.where((t) => t.group == g && !toolRoutes.containsKey(t.id)))
+                      for (final t in shown.where((t) => t.group == g))
                         SizedBox(
-                          width: tileWidth,
+                          width: width,
                           child: EnterFade(
                             key: ValueKey('tile-${t.id}'),
                             delay: Duration(milliseconds: 14 * n++),
-                            child: _ToolTile(tool: t),
+                            child: cards ? _ToolCard(tool: t) : _ToolTile(tool: t),
                           ),
                         ),
                     ],
@@ -359,6 +399,57 @@ class _ToolGrid extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// A tool on wide screens: icon, name and what it does.
+class _ToolCard extends StatelessWidget {
+  const _ToolCard({required this.tool});
+  final ToolDef tool;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.fs;
+    return Material(
+      color: c.bg,
+      shape: RoundedRectangleBorder(
+        borderRadius: Radii.lg,
+        side: BorderSide(color: c.rule),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => openTool(context, tool.id),
+        hoverColor: c.blueSoft,
+        child: Padding(
+          padding: const EdgeInsets.all(Space.m),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ToolIcon(tool.icon, size: 42),
+              const SizedBox(width: Space.m),
+              Expanded(
+                child: SizedBox(
+                  height: 58,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tool.title.of(context),
+                        style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(tool.subtitle.of(context), style: context.text.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

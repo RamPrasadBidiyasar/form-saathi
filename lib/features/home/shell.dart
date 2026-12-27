@@ -54,7 +54,7 @@ class _Sidebar extends StatelessWidget {
             onTap: () => context.go(path),
             child: AnimatedContainer(
               duration: Motion.of(context, Motion.fast),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(color: selected ? c.blue : Colors.transparent, borderRadius: Radii.sm),
               child: Row(
                 children: [
@@ -79,7 +79,7 @@ class _Sidebar extends StatelessWidget {
     }
 
     Widget head(String t) => Padding(
-      padding: const EdgeInsets.fromLTRB(Space.l + 2, Space.l, Space.l, Space.xs),
+      padding: const EdgeInsets.fromLTRB(Space.l + 2, Space.m, Space.l, 2),
       child: Text(t, style: context.text.labelSmall),
     );
 

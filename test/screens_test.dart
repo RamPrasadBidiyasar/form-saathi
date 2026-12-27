@@ -178,6 +178,34 @@ void main() {
       expect(find.text('जोड़ना शुरू करें'), findsOneWidget);
     });
 
+    for (final size in [const Size(1280, 800), const Size(1366, 768)]) {
+      testWidgets('desktop home shows every tool without scrolling at ${size.width.round()}×${size.height.round()}', (t) async {
+        await openApp(t, size: size);
+        expect(t.takeException(), isNull);
+        final main = find.byType(CustomScrollView);
+        for (final tool in tools.where((x) => !toolRoutes.containsKey(x.id))) {
+          final card = find.descendant(of: main, matching: find.text(tool.title.hi));
+          expect(card, findsOneWidget, reason: tool.id);
+          expect(t.getRect(card).bottom, lessThan(size.height), reason: '${tool.id} should be visible');
+        }
+        expect(find.text('फ़ाइल यहाँ छोड़ें'), findsOneWidget);
+      });
+    }
+
+    testWidgets('narrow desktop window lays out without overflow', (t) async {
+      await openApp(t, size: const Size(1000, 700));
+      expect(t.takeException(), isNull);
+      await openApp(t, size: const Size(1000, 700), prefs: {'language': 'en'});
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('desktop sidebar fits every tool on a laptop screen', (t) async {
+      await openApp(t, size: const Size(1366, 768));
+      final side = find.byType(ListView).first;
+      final age = find.descendant(of: side, matching: find.text('आयु गणना'));
+      expect(t.getRect(age).bottom, lessThan(t.getRect(side).bottom));
+    });
+
     testWidgets('desktop shows the sidebar', (t) async {
       await openApp(t, size: const Size(1280, 800));
       expect(find.byType(NavigationBar), findsNothing);
