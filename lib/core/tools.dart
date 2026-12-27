@@ -15,23 +15,26 @@ import '../features/transfer/transfer_screen.dart';
 import 'files.dart';
 import 'i18n.dart';
 
+/// The phone tabs, and the sections of the desktop home and sidebar.
 enum ToolGroup {
-  forms(Txt('फ़ॉर्म के लिए', 'For forms')),
-  pdf(Txt('PDF', 'PDF')),
-  print(Txt('प्रिंट', 'Print')),
-  more(Txt('और टूल', 'More tools'));
+  photo(Txt('फ़ोटो', 'Photos'), Txt('फ़ोटो, साइन और प्रिंट', 'Photos, signatures and printing'), '/'),
+  pdf(Txt('PDF', 'PDF'), Txt('PDF का हर काम', 'Everything PDF'), '/pdf'),
+  more(Txt('और टूल', 'More tools'), Txt('QR, हिंदी टाइपिंग और उम्र', 'QR, Hindi typing and age'), '/more');
 
-  const ToolGroup(this.label);
+  const ToolGroup(this.label, this.heading, this.path);
   final Txt label;
+  final Txt heading;
+
+  /// Where this group's tab lives on phones.
+  final String path;
 }
 
-/// Every tool is one entry here. The home grid, search, the desktop
+/// Every tool is one entry here. The phone tabs, search, the desktop
 /// sidebar and "suggest a tool for this file" are all built from it.
 class ToolDef {
   const ToolDef({
     required this.id,
     required this.title,
-    required this.short,
     required this.subtitle,
     required this.icon,
     required this.group,
@@ -42,9 +45,6 @@ class ToolDef {
 
   final String id;
   final Txt title;
-
-  /// Two-line name for the phone grid.
-  final Txt short;
   final Txt subtitle;
   final IconData icon;
   final ToolGroup group;
@@ -70,10 +70,9 @@ final tools = <ToolDef>[
   ToolDef(
     id: 'photo-sign',
     title: const Txt('फ़ोटो और साइन', 'Photo & signature'),
-    short: const Txt('फ़ोटो और साइन', 'Photo & sign'),
     subtitle: const Txt('सही KB और साइज़ में, नाम-तारीख के साथ', 'Exact KB and size, with name and date'),
     icon: Icons.portrait_outlined,
-    group: ToolGroup.forms,
+    group: ToolGroup.photo,
     accepts: Pick.images,
     keywords: 'photo sign signature thumb resize kb फोटो साइन अंगूठा हस्ताक्षर',
     builder: () => const PhotoSignScreen(),
@@ -81,10 +80,9 @@ final tools = <ToolDef>[
   ToolDef(
     id: 'scan',
     title: const Txt('दस्तावेज़ स्कैन', 'Scan document'),
-    short: const Txt('स्कैन', 'Scan'),
     subtitle: const Txt('किनारे काटें, सीधा करें, फ़ोटोकॉपी जैसा', 'Crop edges, straighten, photocopy look'),
     icon: Icons.document_scanner_outlined,
-    group: ToolGroup.forms,
+    group: ToolGroup.photo,
     accepts: Pick.images,
     keywords: 'scan scanner camera document स्कैन कैमरा',
     builder: () => const ScanScreen(),
@@ -92,29 +90,36 @@ final tools = <ToolDef>[
   ToolDef(
     id: 'images-pdf',
     title: const Txt('फ़ोटो से PDF', 'Images to PDF'),
-    short: const Txt('फ़ोटो से PDF', 'Images to PDF'),
     subtitle: const Txt('कई फ़ोटो को एक PDF में', 'Many photos into one PDF'),
     icon: Icons.picture_as_pdf_outlined,
-    group: ToolGroup.forms,
+    group: ToolGroup.photo,
     accepts: Pick.images,
     keywords: 'jpg to pdf image convert पीडीएफ',
     builder: () => const ImagesToPdfScreen(),
   ),
   ToolDef(
-    id: 'compress',
-    title: const Txt('साइज़ कम करें', 'Reduce size'),
-    short: const Txt('साइज़ कम करें', 'Reduce size'),
-    subtitle: const Txt('PDF या फ़ोटो 200 KB से कम', 'PDF or photo under 200 KB'),
-    icon: Icons.compress_outlined,
-    group: ToolGroup.forms,
-    accepts: Pick.imagesOrPdfs,
-    keywords: 'compress reduce kb mb size छोटा कम jpg png convert',
-    builder: () => const CompressScreen(),
+    id: 'id-card',
+    title: const Txt('ID कार्ड प्रिंट', 'ID card print'),
+    subtitle: const Txt('आगे-पीछे एक A4 पर, असली साइज़ में', 'Front and back on one A4, true size'),
+    icon: Icons.badge_outlined,
+    group: ToolGroup.photo,
+    accepts: Pick.images,
+    keywords: 'aadhaar jan aadhaar pan voter card print आधार जन पैन',
+    builder: () => const IdCardScreen(),
+  ),
+  ToolDef(
+    id: 'passport',
+    title: const Txt('पासपोर्ट फ़ोटो शीट', 'Passport photo sheet'),
+    subtitle: const Txt('A4 या 4×6 पर कई फ़ोटो', 'Many photos on A4 or 4×6'),
+    icon: Icons.grid_view_outlined,
+    group: ToolGroup.photo,
+    accepts: Pick.images,
+    keywords: 'passport photo sheet print 35x45 पासपोर्ट',
+    builder: () => const PassportScreen(),
   ),
   ToolDef(
     id: 'pdf-pages',
     title: const Txt('PDF जोड़ें और अलग करें', 'Merge & split PDF'),
-    short: const Txt('PDF जोड़ें, अलग करें', 'Merge & split'),
     subtitle: const Txt('पेज जोड़ें, हटाएँ, घुमाएँ · खाली पेज · 1 MB के हिस्से', 'Join, remove, rotate · blank pages · split by size'),
     icon: Icons.layers_outlined,
     group: ToolGroup.pdf,
@@ -123,9 +128,18 @@ final tools = <ToolDef>[
     builder: () => const PdfPagesScreen(),
   ),
   ToolDef(
+    id: 'compress',
+    title: const Txt('साइज़ कम करें', 'Reduce size'),
+    subtitle: const Txt('PDF या फ़ोटो 200 KB से कम', 'PDF or photo under 200 KB'),
+    icon: Icons.compress_outlined,
+    group: ToolGroup.pdf,
+    accepts: Pick.imagesOrPdfs,
+    keywords: 'compress reduce kb mb size छोटा कम jpg png convert',
+    builder: () => const CompressScreen(),
+  ),
+  ToolDef(
     id: 'pdf-images',
     title: const Txt('PDF से JPG', 'PDF to JPG'),
-    short: const Txt('PDF से JPG', 'PDF to JPG'),
     subtitle: const Txt('हर पेज की फ़ोटो', 'Each page as an image'),
     icon: Icons.image_outlined,
     group: ToolGroup.pdf,
@@ -136,7 +150,6 @@ final tools = <ToolDef>[
   ToolDef(
     id: 'unlock',
     title: const Txt('PDF का पासवर्ड हटाएँ', 'Remove PDF password'),
-    short: const Txt('पासवर्ड हटाएँ', 'Unlock PDF'),
     subtitle: const Txt('ई-आधार जैसी PDF, पासवर्ड पता हो तो', 'e.g. e-Aadhaar, when you know the password'),
     icon: Icons.lock_open_outlined,
     group: ToolGroup.pdf,
@@ -147,7 +160,6 @@ final tools = <ToolDef>[
   ToolDef(
     id: 'pdf-word',
     title: const Txt('PDF से Word', 'PDF to Word'),
-    short: const Txt('PDF से Word', 'PDF to Word'),
     subtitle: const Txt('सिर्फ़ टेक्स्ट, बदलने के लिए', 'Text only, for editing'),
     icon: Icons.description_outlined,
     group: ToolGroup.pdf,
@@ -156,31 +168,8 @@ final tools = <ToolDef>[
     builder: () => const PdfToWordScreen(),
   ),
   ToolDef(
-    id: 'id-card',
-    title: const Txt('ID कार्ड प्रिंट', 'ID card print'),
-    short: const Txt('ID कार्ड प्रिंट', 'ID card print'),
-    subtitle: const Txt('आगे-पीछे एक A4 पर, असली साइज़ में', 'Front and back on one A4, true size'),
-    icon: Icons.badge_outlined,
-    group: ToolGroup.print,
-    accepts: Pick.images,
-    keywords: 'aadhaar jan aadhaar pan voter card print आधार जन पैन',
-    builder: () => const IdCardScreen(),
-  ),
-  ToolDef(
-    id: 'passport',
-    title: const Txt('पासपोर्ट फ़ोटो शीट', 'Passport photo sheet'),
-    short: const Txt('पासपोर्ट फ़ोटो', 'Passport photos'),
-    subtitle: const Txt('A4 या 4×6 पर कई फ़ोटो', 'Many photos on A4 or 4×6'),
-    icon: Icons.grid_view_outlined,
-    group: ToolGroup.print,
-    accepts: Pick.images,
-    keywords: 'passport photo sheet print 35x45 पासपोर्ट',
-    builder: () => const PassportScreen(),
-  ),
-  ToolDef(
     id: 'qr',
     title: const Txt('QR कोड बनाएँ', 'Make a QR code'),
-    short: const Txt('QR बनाएँ', 'Make QR'),
     subtitle: const Txt('लिंक, Wi-Fi, टेक्स्ट, फ़ोन नंबर', 'Link, Wi-Fi, text, phone number'),
     icon: Icons.qr_code_2_outlined,
     group: ToolGroup.more,
@@ -190,7 +179,6 @@ final tools = <ToolDef>[
   ToolDef(
     id: 'qr-read',
     title: const Txt('QR पढ़ें', 'Read a QR code'),
-    short: const Txt('QR पढ़ें', 'Read QR'),
     subtitle: const Txt('फ़ोटो या कैमरे से', 'From a photo or the camera'),
     icon: Icons.qr_code_scanner_outlined,
     group: ToolGroup.more,
@@ -200,8 +188,7 @@ final tools = <ToolDef>[
   ),
   ToolDef(
     id: 'kruti',
-    title: const Txt('कृतिदेव ↔ यूनिकोड', 'Kruti Dev ↔ Unicode'),
-    short: const Txt('कृतिदेव यूनिकोड', 'Kruti Dev'),
+    title: const Txt('कृतिदेव और यूनिकोड', 'Kruti Dev and Unicode'),
     subtitle: const Txt('हिंदी टेक्स्ट दोनों तरफ़ बदलें', 'Convert Hindi text both ways'),
     icon: Icons.translate_outlined,
     group: ToolGroup.more,
@@ -211,7 +198,6 @@ final tools = <ToolDef>[
   ToolDef(
     id: 'age',
     title: const Txt('आयु गणना', 'Age calculator'),
-    short: const Txt('आयु गणना', 'Age'),
     subtitle: const Txt('किसी तारीख पर उम्र, भर्ती के लिए', 'Age on a cut-off date'),
     icon: Icons.event_outlined,
     group: ToolGroup.more,
@@ -220,8 +206,7 @@ final tools = <ToolDef>[
   ),
   ToolDef(
     id: 'transfer',
-    title: const Txt('फ़ोन ↔ कंप्यूटर', 'Phone ↔ computer'),
-    short: const Txt('फ़ोन ↔ कंप्यूटर', 'Phone ↔ PC'),
+    title: const Txt('फ़ोन और कंप्यूटर', 'Phone and computer'),
     subtitle: const Txt('Wi-Fi या हॉटस्पॉट पर फ़ाइलें भेजें-लें', 'Send and receive over Wi-Fi or hotspot'),
     icon: Icons.wifi_outlined,
     group: ToolGroup.more,

@@ -87,7 +87,7 @@ class _KrutiScreenState extends State<KrutiScreen> {
     );
 
     return ToolScaffold(
-      title: context.tr('कृतिदेव ↔ यूनिकोड', 'Kruti Dev ↔ Unicode'),
+      title: context.tr('कृतिदेव और यूनिकोड', 'Kruti Dev and Unicode'),
       step: _out.isEmpty ? 0 : 2,
       showSteps: false,
       maxWidth: 1180,
@@ -96,7 +96,18 @@ class _KrutiScreenState extends State<KrutiScreen> {
         children: [
           Row(
             children: [
-              Expanded(child: Text('$from  →  $to', style: context.text.titleMedium)),
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(child: Text(from, style: context.text.titleMedium)),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: Space.s),
+                      child: Icon(Icons.arrow_forward, size: 20, color: context.fs.blue, semanticLabel: context.tr('से', 'to')),
+                    ),
+                    Flexible(child: Text(to, style: context.text.titleMedium)),
+                  ],
+                ),
+              ),
               OutlinedButton.icon(onPressed: _swap, icon: const Icon(Icons.swap_horiz), label: Text(context.tr('उल्टा करें', 'Swap'))),
             ],
           ),

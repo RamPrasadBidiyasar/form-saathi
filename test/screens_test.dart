@@ -10,6 +10,7 @@ import 'package:form_saathi/core/files.dart';
 import 'package:form_saathi/core/router.dart';
 import 'package:form_saathi/core/settings.dart';
 import 'package:form_saathi/core/tools.dart';
+import 'package:form_saathi/features/home/home_screen.dart';
 import 'package:form_saathi/main.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -65,46 +66,63 @@ void main() {
 
     testWidgets('English labels', (t) async {
       await openApp(t, prefs: {'language': 'en'});
-      expect(find.text('Photo & sign'), findsOneWidget);
-      expect(find.text('Open a file'), findsOneWidget);
+      expect(find.text('Photo & signature'), findsOneWidget);
+      expect(find.text('Open a photo'), findsOneWidget);
+      expect(find.text('More tools'), findsOneWidget);
     });
   });
 
-  group('phone home', () {
+  Finder tab(String label) => find.descendant(of: find.byType(NavigationBar), matching: find.text(label));
+
+  group('phone tabs', () {
+    testWidgets('five tabs, each opens its own page', (t) async {
+      await openApp(t);
+      expect(find.byType(NavigationDestination), findsNWidgets(5));
+      expect(find.text('फ़ोटो, साइन और प्रिंट'), findsOneWidget);
+      await t.tap(tab('PDF'));
+      await settle(t);
+      expect(find.text('PDF का हर काम'), findsOneWidget);
+      await t.tap(tab('और टूल'));
+      await settle(t);
+      expect(find.text('QR, हिंदी टाइपिंग और उम्र'), findsOneWidget);
+      await t.tap(tab('ट्रांसफ़र'));
+      await settle(t);
+      expect(find.text('जोड़ना शुरू करें'), findsOneWidget);
+      expect(find.byType(BackButton), findsNothing, reason: 'a tab, not a page on top');
+      await t.tap(tab('सेटिंग'));
+      await settle(t);
+      expect(find.text('रंग'), findsOneWidget);
+      await t.tap(tab('फ़ोटो'));
+      await settle(t);
+      expect(find.text('फ़ोटो, साइन और प्रिंट'), findsOneWidget);
+    });
+
     for (final width in [360.0, 412.0]) {
-      testWidgets('every tool is on one screen at ${width.round()} wide, no tab bar', (t) async {
-        await openApp(t, size: Size(width, 800));
-        expect(t.takeException(), isNull);
-        expect(find.byType(NavigationBar), findsNothing);
-        expect(find.text('फ़ाइल खोलें'), findsOneWidget);
-        expect(find.text('फ़ोन ↔ कंप्यूटर'), findsOneWidget);
-        for (final tool in tools.where((x) => !toolRoutes.containsKey(x.id))) {
-          final label = find.text(tool.short.hi);
-          expect(label, findsOneWidget, reason: tool.id);
-          // 800 is a common phone height; status and navigation bars take ~60.
-          expect(t.getRect(label).bottom, lessThan(740), reason: '${tool.id} should be visible without scrolling');
+      testWidgets('every tool of each tab fits above the tab bar at ${width.round()} wide', (t) async {
+        for (final g in ToolGroup.values) {
+          await openApp(t, at: g.path, size: Size(width, 760));
+          expect(t.takeException(), isNull);
+          final barTop = t.getRect(find.byType(NavigationBar)).top;
+          for (final tool in tools.where((x) => x.group == g && !toolRoutes.containsKey(x.id))) {
+            final name = find.text(tool.title.hi);
+            expect(name, findsOneWidget, reason: tool.id);
+            expect(t.getRect(name).bottom, lessThan(barTop), reason: '${tool.id} should be visible without scrolling');
+          }
         }
       });
     }
 
     for (final lang in ['hi', 'en']) {
-      testWidgets('no tile name is cut off on a small phone ($lang)', (t) async {
-        await openApp(t, size: const Size(360, 800), prefs: {'language': lang});
-        for (final tool in tools.where((x) => !toolRoutes.containsKey(x.id))) {
-          final label = lang == 'hi' ? tool.short.hi : tool.short.en;
-          final p = t.renderObject<RenderParagraph>(find.text(label));
-          expect(p.didExceedMaxLines, isFalse, reason: '"$label" does not fit');
+      testWidgets('no tool name is cut off on a small phone ($lang)', (t) async {
+        for (final g in ToolGroup.values) {
+          await openApp(t, at: g.path, size: const Size(360, 760), prefs: {'language': lang});
+          for (final tool in tools.where((x) => x.group == g && !toolRoutes.containsKey(x.id))) {
+            final p = t.renderObject<RenderParagraph>(find.text(lang == 'hi' ? tool.title.hi : tool.title.en));
+            expect(p.didExceedMaxLines, isFalse, reason: '${tool.id} does not fit');
+          }
         }
       });
     }
-
-    testWidgets('four tiles to a row on a small phone', (t) async {
-      await openApp(t, size: const Size(360, 800));
-      final ys = [
-        for (final id in ['photo-sign', 'scan', 'images-pdf', 'compress']) t.getRect(find.text(toolById(id)!.short.hi)).top,
-      ];
-      expect(ys.toSet().length, 1);
-    });
 
     testWidgets('one tap switches the language', (t) async {
       await openApp(t);
@@ -116,20 +134,37 @@ void main() {
       expect(find.text('फ़ॉर्म साथी'), findsOneWidget);
     });
 
-    testWidgets('search shows matching tools with their descriptions', (t) async {
-      await openApp(t);
-      await t.enterText(find.byType(TextField).first, 'qr');
+    testWidgets('search opens from the header and finds any tool', (t) async {
+      await openApp(t, at: '/more');
+      await t.tap(find.byTooltip('टूल खोजें'));
       await settle(t);
-      expect(find.text('QR पढ़ें'), findsOneWidget);
-      expect(find.text('फ़ोटो या कैमरे से'), findsOneWidget);
-      expect(find.text('फ़ाइल खोलें'), findsNothing, reason: 'shortcuts step aside while searching');
-      expect(find.text('ID कार्ड प्रिंट'), findsNothing);
+      expect(find.byType(NavigationBar), findsNothing);
+      await t.enterText(find.byType(TextField), 'pdf');
+      await settle(t);
+      expect(find.text('PDF से JPG'), findsOneWidget);
+      expect(find.text('QR पढ़ें'), findsNothing);
+      await t.tap(find.text('PDF से JPG'));
+      await settle(t);
+      expect(find.byType(BackButton), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await settle(t);
+      await t.binding.handlePopRoute();
+      await settle(t);
+      expect(find.text('QR, हिंदी टाइपिंग और उम्र'), findsOneWidget, reason: 'back lands on the tab it started from');
     });
 
-    testWidgets('no payment or history anywhere', (t) async {
-      await openApp(t);
-      expect(find.textContaining('UPI'), findsNothing);
-      expect(find.textContaining('हाल'), findsNothing);
+    testWidgets('no payment, history or arrow symbols anywhere', (t) async {
+      for (final tool in tools) {
+        for (final s in [tool.title.hi, tool.title.en, tool.subtitle.hi, tool.subtitle.en]) {
+          expect(s.contains('↔'), isFalse, reason: s);
+        }
+      }
+      for (final g in ToolGroup.values) {
+        await openApp(t, at: g.path);
+        expect(find.textContaining('UPI'), findsNothing);
+        expect(find.textContaining('हाल'), findsNothing);
+        expect(find.textContaining('↔'), findsNothing);
+      }
       await openApp(t, at: '/tool/qr');
       expect(find.textContaining('UPI'), findsNothing);
       await openApp(t, at: '/settings');
@@ -139,54 +174,40 @@ void main() {
   });
 
   group('navigation', () {
-    testWidgets('a tool opens on top; back returns home', (t) async {
+    testWidgets('a tool hides the tabs; back returns to them', (t) async {
       await openApp(t);
       await t.tap(find.text('फ़ोटो और साइन'));
       await settle(t);
+      expect(find.byType(NavigationBar), findsNothing);
       expect(find.byType(BackButton), findsOneWidget);
-      expect(find.text('फ़ाइल खोलें'), findsNothing);
       // The phone's back button.
       await t.binding.handlePopRoute();
       await settle(t);
-      expect(find.text('फ़ाइल खोलें'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsOneWidget);
     });
 
-    testWidgets('settings opens from the corner and back returns home', (t) async {
-      await openApp(t);
-      await t.tap(find.byTooltip('सेटिंग'));
-      await settle(t);
-      expect(find.text('रंग'), findsOneWidget);
-      expect(find.byType(BackButton), findsOneWidget);
-      await t.binding.handlePopRoute();
-      await settle(t);
-      expect(find.text('फ़ाइल खोलें'), findsOneWidget);
-    });
-
-    testWidgets('transfer opens from its shortcut and back returns home', (t) async {
-      await openApp(t);
-      await t.tap(find.text('फ़ोन ↔ कंप्यूटर'));
-      await settle(t);
-      expect(find.text('जोड़ना शुरू करें'), findsOneWidget);
-      expect(find.byType(BackButton), findsOneWidget);
-      await t.binding.handlePopRoute();
-      await settle(t);
-      expect(find.text('फ़ाइल खोलें'), findsOneWidget);
-    });
-
-    testWidgets('old transfer links open Transfer', (t) async {
+    testWidgets('old transfer links open the Transfer tab', (t) async {
       await openApp(t, at: '/tool/transfer');
       expect(find.text('जोड़ना शुरू करें'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsOneWidget);
+    });
+
+    testWidgets('desktop shows the sidebar instead of tabs', (t) async {
+      await openApp(t, size: const Size(1280, 800));
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.text('पासपोर्ट फ़ोटो शीट'), findsWidgets);
+      expect(find.text('सेटिंग'), findsOneWidget);
     });
 
     for (final size in [const Size(1280, 800), const Size(1366, 768)]) {
       testWidgets('desktop home shows every tool without scrolling at ${size.width.round()}×${size.height.round()}', (t) async {
         await openApp(t, size: size);
         expect(t.takeException(), isNull);
-        final main = find.byType(CustomScrollView);
+        final home = find.byType(HomeScreen);
         for (final tool in tools.where((x) => !toolRoutes.containsKey(x.id))) {
-          final card = find.descendant(of: main, matching: find.text(tool.title.hi));
+          final card = find.descendant(of: home, matching: find.text(tool.title.hi));
           expect(card, findsOneWidget, reason: tool.id);
-          expect(t.getRect(card).bottom, lessThan(size.height), reason: '${tool.id} should be visible');
+          expect(t.getRect(card).bottom + 56, lessThan(size.height), reason: '${tool.id} card should be fully visible');
         }
         expect(find.text('फ़ाइल यहाँ छोड़ें'), findsOneWidget);
       });
@@ -206,19 +227,13 @@ void main() {
       expect(t.getRect(age).bottom, lessThan(t.getRect(side).bottom));
     });
 
-    testWidgets('desktop shows the sidebar', (t) async {
-      await openApp(t, size: const Size(1280, 800));
-      expect(find.byType(NavigationBar), findsNothing);
-      expect(find.text('पासपोर्ट फ़ोटो शीट'), findsWidgets);
-      expect(find.text('सेटिंग'), findsOneWidget);
-    });
-
-    testWidgets('desktop search filters the tool list', (t) async {
+    testWidgets('desktop search filters the tool cards', (t) async {
       await openApp(t, size: const Size(1280, 800));
       await t.enterText(find.byType(TextField).first, 'qr');
       await settle(t);
-      expect(find.text('QR पढ़ें'), findsWidgets);
-      expect(find.text('ID कार्ड प्रिंट'), findsOneWidget, reason: 'only the sidebar entry is left');
+      final home = find.byType(HomeScreen);
+      expect(find.descendant(of: home, matching: find.text('QR पढ़ें')), findsOneWidget);
+      expect(find.descendant(of: home, matching: find.text('ID कार्ड प्रिंट')), findsNothing);
     });
   });
 
@@ -226,7 +241,7 @@ void main() {
     testWidgets('home and a tool build in dark mode', (t) async {
       await openApp(t, prefs: {'themeMode': ThemeMode.dark.index});
       expect(t.takeException(), isNull);
-      final ctx = t.element(find.text('फ़ाइल खोलें'));
+      final ctx = t.element(find.byType(NavigationBar));
       expect(Theme.of(ctx).brightness, Brightness.dark);
     });
   });

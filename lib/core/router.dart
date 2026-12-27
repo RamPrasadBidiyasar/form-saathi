@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/home/home_screen.dart';
+import '../features/home/search_screen.dart';
 import '../features/home/shell.dart';
 import '../features/transfer/transfer_screen.dart';
 import '../features/welcome/welcome_screen.dart';
@@ -56,7 +57,12 @@ GoRouter buildRouter({String initial = '/'}) => GoRouter(
     ShellRoute(
       builder: (context, state, child) => AppShell(location: state.uri.path, child: child),
       routes: [
-        GoRoute(path: '/', pageBuilder: (c, s) => _fade(s, const HomeScreen())),
+        for (final g in ToolGroup.values)
+          GoRoute(
+            path: g.path,
+            pageBuilder: (c, s) => _fade(s, HomeScreen(group: g)),
+          ),
+        GoRoute(path: '/search', pageBuilder: (c, s) => _axis(s, const SearchScreen())),
         GoRoute(path: '/transfer', pageBuilder: (c, s) => _fade(s, const TransferScreen())),
         GoRoute(
           path: '/settings',
@@ -67,7 +73,7 @@ GoRouter buildRouter({String initial = '/'}) => GoRouter(
           path: '/tool/:id',
           pageBuilder: (c, s) {
             final t = toolById(s.pathParameters['id'] ?? '');
-            return _axis(s, t == null ? const HomeScreen() : t.builder());
+            return _axis(s, t == null ? const HomeScreen(group: ToolGroup.photo) : t.builder());
           },
         ),
       ],
@@ -75,10 +81,11 @@ GoRouter buildRouter({String initial = '/'}) => GoRouter(
   ],
 );
 
-/// Opens a page: pushed on phones (so Back returns home), replaced on
-/// wide screens where the sidebar is always there.
+/// Opens a page: tabs are switched to; anything else is pushed on phones
+/// (so Back returns to the tab) and replaced on wide screens, where the
+/// sidebar is always there.
 void openPage(BuildContext context, String path) {
-  if (Breakpoints.isWide(context)) {
+  if (Breakpoints.isWide(context) || AppShell.tabs.contains(path)) {
     context.go(path);
   } else {
     context.push(path);

@@ -2,7 +2,7 @@
 
 The everyday toolkit for e-Mitra / CSC operators and anyone who fills government forms.
 Photo and signature at the exact KB the form asks for, PDFs under the upload limit,
-ID-card and passport-photo printing, QR codes, Kruti Dev ↔ Unicode, and moving files
+ID-card and passport-photo printing, QR codes, Kruti Dev to Unicode, and moving files
 between phone and computer. It runs on **Android phones, Windows and Mac** (Linux works too). Everything works offline,
 and no file ever leaves the device.
 
@@ -13,8 +13,9 @@ Hindi first, English one tap away.
 ![Form Saathi on an Android phone](docs/screenshots/phone.png)
 
 Share a photo or PDF from WhatsApp, Files or the gallery to **Form Saathi** and it opens
-with the tools that fit. Home shows every tool on one screen as a grid, with two shortcuts on top
-(open a file, phone ↔ computer) and settings in the corner. No tab bar: each tool opens on top and Back returns home.
+with the tools that fit. Five tabs at the bottom: **Photos**, **PDF**, **More tools**, **Transfer** and **Settings**.
+Each tools tab puts its main tool on a wide card and the rest as icon cards, with "open a file" on top
+and search in the header.
 
 ## Download
 
@@ -56,9 +57,9 @@ Get the latest build from [Releases](../../releases/latest):
 
 **More**
 - **QR maker**: link, text, Wi-Fi, phone. **QR reader** from a photo or screenshot.
-- **Kruti Dev ↔ Unicode** converter for old Hindi typing.
+- **Kruti Dev to Unicode** converter for old Hindi typing.
 - **Age calculator** on a cut-off date (years, months, days).
-- **Phone ↔ computer** in both directions over the same Wi-Fi, or with the laptop on the phone's hotspot. The other device needs only a browser: scan the QR, then send files up or download the ones shared from here. No internet, cable or app is needed on the other side. Each session gets a random link token and ends when you press Stop.
+- **Phone and computer** in both directions over the same Wi-Fi, or with the laptop on the phone's hotspot. The other device needs only a browser: scan the QR, then send files up or download the ones shared from here. No internet, cable or app is needed on the other side. Each session gets a random link token and ends when you press Stop.
 
 Desktop extras: drag and drop files anywhere, Ctrl+O, and `form_saathi --tool=compress file.pdf` for "Open with" and "Send to".
 
@@ -80,7 +81,7 @@ lib/
     files.dart     job folders, picking, auto-clean after N days
     presets.dart   built-in and custom size presets
     router.dart    go_router with custom transitions
-    transfer_server.dart  local HTTP server for phone ↔ computer
+    transfer_server.dart  local HTTP server for phone and computer
   features/        one folder per screen
 test/              unit and widget tests: every tool, PDF and image ops, transfer, sharing
 ```
@@ -107,7 +108,7 @@ CI (`.github/workflows/ci.yml`) runs analyze and tests on every push and builds 
 
 ## Credits and licences
 
-- Kruti Dev ↔ Unicode character table adapted from [@kovapdf/krutidev-unicode](https://www.npmjs.com/package/@kovapdf/krutidev-unicode) (MIT, © 2026 KovaPDF). The conversion algorithm is our own.
+- Kruti Dev to Unicode character table adapted from [@kovapdf/krutidev-unicode](https://www.npmjs.com/package/@kovapdf/krutidev-unicode) (MIT, © 2026 KovaPDF). The conversion algorithm is our own.
 - The feature ideas for blank-page removal, split by size and multi-page layout came from the [Stirling-PDF](https://github.com/Stirling-Tools/Stirling-PDF) tool list (MIT). The code here is a separate Dart implementation.
 - [Mukta](https://fonts.google.com/specimen/Mukta) font, SIL Open Font License 1.1 (`assets/fonts/OFL.txt`).
 - PDFium through pdfrx (BSD-style licence).

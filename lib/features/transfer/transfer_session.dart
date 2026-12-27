@@ -45,7 +45,7 @@ class TransferState {
   );
 }
 
-/// The phone ↔ computer session. It lives with the app, not the screen, so
+/// The phone and computer session. It lives with the app, not the screen, so
 /// the connection stays open while the person switches tabs or uses a tool.
 class TransferSession extends Notifier<TransferState> {
   late final TransferServer _server = TransferServer(onFile: (f) => state = state.copyWith(received: [f, ...state.received]));

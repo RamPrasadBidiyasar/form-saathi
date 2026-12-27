@@ -53,11 +53,11 @@ void main() {
     expect(find.text('PDF का हर काम'), findsOneWidget);
     await t.tap(find.text('आगे'));
     await settle(t);
-    expect(find.text('फ़ोन ↔ कंप्यूटर, बिना इंटरनेट'), findsOneWidget);
-    expect(find.text('WhatsApp में Share → फ़ॉर्म साथी'), findsOneWidget);
+    expect(find.text('फ़ोन और कंप्यूटर, बिना इंटरनेट'), findsOneWidget);
+    expect(find.text('WhatsApp में Share दबाकर फ़ॉर्म साथी चुनें'), findsOneWidget);
     await t.tap(find.text('शुरू करें'));
     await settle(t);
-    expect(find.text('फ़ाइल खोलें'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
     expect(prefs.getBool(onboardedKey), isTrue);
     expect(t.takeException(), isNull);
   });
@@ -69,7 +69,7 @@ void main() {
     expect(find.text('PDF का हर काम'), findsOneWidget);
     await t.tap(find.text('छोड़ें'));
     await settle(t);
-    expect(find.text('फ़ाइल खोलें'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
     expect(prefs.getBool(onboardedKey), isTrue);
   });
 

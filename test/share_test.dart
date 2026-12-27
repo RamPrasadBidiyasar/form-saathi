@@ -96,7 +96,7 @@ void main() {
     Finder inSheet(String s) => find.descendant(of: find.byType(BottomSheet), matching: find.text(s));
     expect(inSheet('PDF जोड़ें और अलग करें'), findsOneWidget);
     expect(inSheet('साइज़ कम करें'), findsOneWidget);
-    expect(inSheet('फ़ोन ↔ कंप्यूटर'), findsOneWidget);
+    expect(inSheet('फ़ोन और कंप्यूटर'), findsOneWidget);
     expect(inSheet('फ़ोटो और साइन'), findsNothing);
   });
 
@@ -107,7 +107,7 @@ void main() {
     ]);
     final sheet = find.byType(BottomSheet);
     expect(find.descendant(of: sheet, matching: find.byType(ListTile)), findsOneWidget);
-    await t.tap(find.descendant(of: sheet, matching: find.text('फ़ोन ↔ कंप्यूटर')));
+    await t.tap(find.descendant(of: sheet, matching: find.text('फ़ोन और कंप्यूटर')));
     await settle(t);
     final shared = c.read(transferProvider).shared;
     expect(shared, hasLength(1));

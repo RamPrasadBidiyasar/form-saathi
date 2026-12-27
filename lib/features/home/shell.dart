@@ -12,25 +12,70 @@ import '../../core/i18n.dart';
 import '../../core/tools.dart';
 
 /// Adapts to the screen: a fixed sidebar of tools on desktops and wide
-/// screens. Phones have no tab bar: home is the tool grid, and every
-/// other page opens on top of it with a back arrow.
+/// screens; five tabs at the bottom on phones (hidden inside a tool).
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.location, required this.child});
   final String location;
   final Widget child;
 
+  /// Phone tabs, in order.
+  static final tabs = [for (final g in ToolGroup.values) g.path, '/transfer', '/settings'];
+
   @override
   Widget build(BuildContext context) => ShareListener(child: _layout(context));
 
   Widget _layout(BuildContext context) {
-    if (!Breakpoints.isWide(context)) return child;
+    if (Breakpoints.isWide(context)) {
+      return Scaffold(
+        body: Row(
+          children: [
+            SizedBox(width: 264, child: _Sidebar(location: location)),
+            VerticalDivider(width: 1, color: context.fs.rule),
+            Expanded(child: child),
+          ],
+        ),
+      );
+    }
+    final index = tabs.indexOf(location);
     return Scaffold(
-      body: Row(
-        children: [
-          SizedBox(width: 264, child: _Sidebar(location: location)),
-          VerticalDivider(width: 1, color: context.fs.rule),
-          Expanded(child: child),
-        ],
+      body: child,
+      bottomNavigationBar: AnimatedSwitcher(
+        duration: Motion.of(context, Motion.medium),
+        transitionBuilder: (c, a) => SizeTransition(sizeFactor: a, alignment: Alignment.topCenter, child: c),
+        child: index < 0
+            ? const SizedBox.shrink(key: ValueKey('none'))
+            : NavigationBar(
+                key: const ValueKey('tabs'),
+                selectedIndex: index,
+                onDestinationSelected: (i) => context.go(tabs[i]),
+                destinations: [
+                  NavigationDestination(
+                    icon: const Icon(Icons.photo_outlined),
+                    selectedIcon: const Icon(Icons.photo),
+                    label: ToolGroup.photo.label.of(context),
+                  ),
+                  NavigationDestination(
+                    icon: const Icon(Icons.picture_as_pdf_outlined),
+                    selectedIcon: const Icon(Icons.picture_as_pdf),
+                    label: ToolGroup.pdf.label.of(context),
+                  ),
+                  NavigationDestination(
+                    icon: const Icon(Icons.grid_view_outlined),
+                    selectedIcon: const Icon(Icons.grid_view_rounded),
+                    label: ToolGroup.more.label.of(context),
+                  ),
+                  NavigationDestination(
+                    icon: const LiveDot(child: Icon(Icons.wifi_outlined)),
+                    selectedIcon: const LiveDot(child: Icon(Icons.wifi)),
+                    label: context.tr('ट्रांसफ़र', 'Transfer'),
+                  ),
+                  NavigationDestination(
+                    icon: const Icon(Icons.settings_outlined),
+                    selectedIcon: const Icon(Icons.settings),
+                    label: context.tr('सेटिंग', 'Settings'),
+                  ),
+                ],
+              ),
       ),
     );
   }
@@ -118,7 +163,7 @@ class _Sidebar extends StatelessWidget {
             ),
             Divider(height: 1, color: c.rule),
             const SizedBox(height: Space.s),
-            item(icon: Icons.wifi_outlined, label: context.tr('फ़ोन ↔ कंप्यूटर', 'Phone ↔ computer'), path: '/transfer', live: true),
+            item(icon: Icons.wifi_outlined, label: context.tr('फ़ोन और कंप्यूटर', 'Phone and computer'), path: '/transfer', live: true),
             item(icon: Icons.settings_outlined, label: context.tr('सेटिंग', 'Settings'), path: '/settings'),
             const SizedBox(height: Space.s),
           ],
@@ -137,7 +182,7 @@ class AppLogo extends StatelessWidget {
   Widget build(BuildContext context) => Image.asset('assets/icon/logo.png', width: size, height: size, filterQuality: FilterQuality.medium);
 }
 
-/// Puts a small dot on [child] while a phone ↔ computer connection is open.
+/// Puts a small dot on [child] while a phone and computer connection is open.
 class LiveDot extends ConsumerWidget {
   const LiveDot({super.key, required this.child});
   final Widget child;

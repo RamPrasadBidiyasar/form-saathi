@@ -41,13 +41,13 @@ const _pages = [
   ),
   _Page(
     Icons.wifi_outlined,
-    Txt('फ़ोन ↔ कंप्यूटर, बिना इंटरनेट', 'Phone ↔ computer, no internet'),
+    Txt('फ़ोन और कंप्यूटर, बिना इंटरनेट', 'Phone and computer, no internet'),
     Txt(
       'एक ही Wi-Fi या हॉटस्पॉट पर फ़ाइलें दोनों तरफ़ भेजें। दूसरे डिवाइस पर सिर्फ़ ब्राउज़र चाहिए।',
       'Send files both ways over the same Wi-Fi or hotspot. The other device needs only a browser.',
     ),
     [
-      (Icons.share_outlined, Txt('WhatsApp में Share → फ़ॉर्म साथी', 'In WhatsApp: Share → Form Saathi')),
+      (Icons.share_outlined, Txt('WhatsApp में Share दबाकर फ़ॉर्म साथी चुनें', 'In WhatsApp, tap Share and pick Form Saathi')),
       (Icons.qr_code_2_outlined, Txt('कंप्यूटर पर QR स्कैन करें या लिंक खोलें', 'On the computer, scan the QR or open the link')),
       (Icons.lock_outline, Txt('फ़ाइलें इसी डिवाइस पर रहती हैं', 'Files stay on this device')),
     ],

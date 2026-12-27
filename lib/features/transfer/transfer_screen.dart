@@ -208,7 +208,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> with PendingFil
     );
 
     return ToolScaffold(
-      title: context.tr('फ़ोन ↔ कंप्यूटर', 'Phone ↔ computer'),
+      title: context.tr('फ़ोन और कंप्यूटर', 'Phone and computer'),
       step: 0,
       showSteps: false,
       body: ListView(
