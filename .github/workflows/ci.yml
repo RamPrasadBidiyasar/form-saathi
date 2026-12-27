@@ -49,7 +49,14 @@ jobs:
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > android/release.jks
           echo "ANDROID_KEYSTORE_PATH=release.jks" >> "$GITHUB_ENV"
-      - run: flutter build apk --release --split-per-abi $BUILD_ARGS
+      # Retried once: the NDK download on GitHub's machines sometimes
+      # arrives broken, which fails an otherwise fine build.
+      - run: |
+          flutter build apk --release --split-per-abi $BUILD_ARGS || {
+            echo "Build failed; clearing the downloaded NDK and trying once more"
+            rm -rf "$ANDROID_HOME/ndk/"*.tmp "$ANDROID_HOME/.temp" 2>/dev/null || true
+            flutter build apk --release --split-per-abi $BUILD_ARGS
+          }
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
