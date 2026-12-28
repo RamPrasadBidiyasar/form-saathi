@@ -28,6 +28,7 @@ String sharedCopy(String name, List<int> bytes) {
 final jpg = img.encodeJpg(img.Image(width: 60, height: 80, numChannels: 3));
 
 Future<ProviderContainer> openApp(WidgetTester t, {List<String> initial = const []}) async {
+  final sheet = initial.isEmpty ? null : find.byType(BottomSheet);
   t.view.physicalSize = const Size(412, 860);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
@@ -43,14 +44,16 @@ Future<ProviderContainer> openApp(WidgetTester t, {List<String> initial = const 
       child: FormSaathiApp(router: buildRouter()),
     ),
   );
-  await settle(t);
+  await settle(t, until: sheet);
   return c;
 }
 
 /// Pumps frames and lets the real file copying finish.
-Future<void> settle(WidgetTester t) async {
+Future<void> settle(WidgetTester t, {Finder? until}) async {
   // Each file step (exists, read, write, delete) needs a real-time turn.
-  for (var i = 0; i < 30; i++) {
+  // A slow machine may need more turns, so wait for [until] (up to ~10 s).
+  for (var i = 0; i < (until == null ? 30 : 200); i++) {
+    if (i >= 30 && until != null && until.evaluate().isNotEmpty) break;
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
     await t.pump(const Duration(milliseconds: 50));
   }
@@ -60,7 +63,7 @@ Future<void> settle(WidgetTester t) async {
 Future<void> shareWhileRunning(WidgetTester t, List<String> paths) async {
   final msg = const StandardMethodCodec().encodeMethodCall(MethodCall('shared', paths));
   await t.runAsync(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.handlePlatformMessage('form_saathi/share', msg, (_) {}));
-  await settle(t);
+  await settle(t, until: find.byType(BottomSheet));
 }
 
 void main() {
