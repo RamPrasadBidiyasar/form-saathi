@@ -149,7 +149,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> with PendingFilesMixin 
                     key: const ValueKey('preview'),
                     height: 420,
                     child: _previewBytes == null
-                        ? const Center(child: CircularProgressIndicator())
+                        ? const LoadingBlock(radius: Radii.m)
                         : RotatedBox(quarterTurns: 0, child: Image.memory(_previewBytes!, fit: BoxFit.contain)),
                   )
                 : CornerEditor(

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../transfer/transfer_session.dart';
@@ -47,7 +48,10 @@ class AppShell extends StatelessWidget {
             : NavigationBar(
                 key: const ValueKey('tabs'),
                 selectedIndex: index,
-                onDestinationSelected: (i) => context.go(tabs[i]),
+                onDestinationSelected: (i) {
+                  if (i != index) HapticFeedback.selectionClick();
+                  context.go(tabs[i]);
+                },
                 destinations: [
                   NavigationDestination(
                     icon: const Icon(Icons.photo_outlined),

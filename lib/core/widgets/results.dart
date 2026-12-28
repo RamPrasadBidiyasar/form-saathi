@@ -105,6 +105,7 @@ class BusyPanel extends StatelessWidget {
 /// Shows the saved file(s) with Share, Save as, Print and Open folder.
 Future<void> showResult(BuildContext context, List<File> files, {String? note}) {
   if (files.isEmpty) return Future.value();
+  HapticFeedback.mediumImpact();
   final wide = Breakpoints.isWide(context);
   final content = _ResultBody(files: files, note: note);
   if (wide) {
@@ -115,7 +116,7 @@ Future<void> showResult(BuildContext context, List<File> files, {String? note}) 
       ),
     );
   }
-  return showModalBottomSheet(context: context, isScrollControlled: true, builder: (_) => content);
+  return showModalBottomSheet(context: context, isScrollControlled: true, builder: (_) => content, showDragHandle: true);
 }
 
 class _ResultBody extends StatelessWidget {
@@ -160,71 +161,181 @@ class _ResultBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.fs;
     final total = files.fold<int>(0, (a, f) => a + f.lengthSync());
+    final secondary = <Widget>[
+      OutlinedButton.icon(onPressed: () => _saveAs(context), icon: const Icon(Icons.save_alt_outlined), label: Text(context.tr('यहाँ सेव करें…', 'Save as…'))),
+      if (_printable) OutlinedButton.icon(onPressed: _print, icon: const Icon(Icons.print_outlined), label: Text(context.tr('प्रिंट', 'Print'))),
+      if (isDesktop)
+        OutlinedButton.icon(onPressed: _openFolder, icon: const Icon(Icons.folder_outlined), label: Text(context.tr('फ़ोल्डर खोलें', 'Open folder'))),
+    ];
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(Space.xl, Space.s, Space.xl, Space.xl),
-        child: EnterFade(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(color: c.marigoldSoft, shape: BoxShape.circle),
-                    child: Icon(Icons.check_rounded, color: c.onMarigoldSoft),
-                  ),
-                  const SizedBox(width: Space.m),
-                  Expanded(child: Text(context.tr('तैयार है', 'Ready'), style: context.text.titleLarge)),
-                ],
-              ),
-              const SizedBox(height: Space.m),
-              for (final f in files.take(4))
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 2),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(p.basename(f.path), style: context.text.titleSmall, overflow: TextOverflow.ellipsis),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(Space.xl, Space.l, Space.xl, Space.xl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SuccessMark(),
+            const SizedBox(height: Space.m),
+            Text(context.tr('तैयार है', 'Ready'), style: context.text.titleLarge),
+            const SizedBox(height: 2),
+            CountText(
+              value: total.toDouble(),
+              format: (v) => formatBytes(v.round()),
+              style: context.text.headlineMedium?.copyWith(color: c.blue),
+            ),
+            Text(
+              files.length == 1 ? context.tr('1 फ़ाइल सेव हुई', '1 file saved') : context.tr('${files.length} फ़ाइलें सेव हुईं', '${files.length} files saved'),
+              style: context.text.bodySmall,
+            ),
+            const SizedBox(height: Space.l),
+            EnterFade(
+              delay: const Duration(milliseconds: 120),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
+                decoration: BoxDecoration(color: c.surface, borderRadius: Radii.md),
+                child: Column(
+                  children: [
+                    for (final f in files.take(4))
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Row(
+                          children: [
+                            Icon(isPdfPath(f.path) ? Icons.picture_as_pdf_outlined : Icons.image_outlined, size: 18, color: c.muted),
+                            const SizedBox(width: Space.s),
+                            Expanded(
+                              child: Text(p.basename(f.path), style: context.text.titleSmall, overflow: TextOverflow.ellipsis),
+                            ),
+                            const SizedBox(width: Space.s),
+                            Text(formatBytes(f.lengthSync()), style: context.text.labelMedium),
+                          ],
+                        ),
                       ),
-                      Text(formatBytes(f.lengthSync()), style: context.text.labelMedium),
-                    ],
-                  ),
+                    if (files.length > 4)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Text(context.tr('और ${files.length - 4} फ़ाइलें', '${files.length - 4} more'), style: context.text.bodySmall),
+                      ),
+                  ],
                 ),
-              if (files.length > 4)
-                Text(
-                  context.tr('और ${files.length - 4} फ़ाइलें · कुल ${formatBytes(total)}', '${files.length - 4} more · ${formatBytes(total)} total'),
-                  style: context.text.bodySmall,
-                ),
-              if (note != null) ...[const SizedBox(height: Space.s), Text(note!, style: context.text.bodySmall)],
-              const SizedBox(height: Space.l),
-              Wrap(
-                spacing: Space.s,
-                runSpacing: Space.s,
+              ),
+            ),
+            if (note != null) ...[const SizedBox(height: Space.s), Text(note!, style: context.text.bodySmall, textAlign: TextAlign.center)],
+            const SizedBox(height: Space.l),
+            EnterFade(
+              delay: const Duration(milliseconds: 180),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  FilledButton.icon(onPressed: () => _share(context), icon: const Icon(Icons.share_outlined), label: Text(context.tr('शेयर करें', 'Share'))),
-                  OutlinedButton.icon(
-                    onPressed: () => _saveAs(context),
-                    icon: const Icon(Icons.save_alt_outlined),
-                    label: Text(context.tr('यहाँ सेव करें…', 'Save as…')),
-                  ),
-                  if (_printable) OutlinedButton.icon(onPressed: _print, icon: const Icon(Icons.print_outlined), label: Text(context.tr('प्रिंट', 'Print'))),
-                  if (isDesktop)
-                    OutlinedButton.icon(
-                      onPressed: _openFolder,
-                      icon: const Icon(Icons.folder_outlined),
-                      label: Text(context.tr('फ़ोल्डर खोलें', 'Open folder')),
+                  SizedBox(
+                    height: 50,
+                    child: FilledButton.icon(
+                      onPressed: () => _share(context),
+                      icon: const Icon(Icons.share_outlined),
+                      label: Text(context.tr('शेयर करें', 'Share')),
                     ),
+                  ),
+                  const SizedBox(height: Space.s),
+                  if (secondary.length <= 2)
+                    Row(
+                      children: [
+                        for (final (i, b) in secondary.indexed) ...[if (i > 0) const SizedBox(width: Space.s), Expanded(child: SizedBox(height: 44, child: b))],
+                      ],
+                    )
+                  else
+                    Wrap(alignment: WrapAlignment.center, spacing: Space.s, runSpacing: Space.s, children: secondary),
                 ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
+}
+
+/// The "done" moment: a marigold circle pops in and the check draws itself.
+/// Marigold means "fits / done" and nothing else.
+class SuccessMark extends StatefulWidget {
+  const SuccessMark({super.key, this.size = 64});
+  final double size;
+
+  @override
+  State<SuccessMark> createState() => _SuccessMarkState();
+}
+
+class _SuccessMarkState extends State<SuccessMark> with SingleTickerProviderStateMixin {
+  late final _a = AnimationController(vsync: this, duration: const Duration(milliseconds: 560));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_a.status == AnimationStatus.dismissed) {
+      if (Motion.of(context, Motion.page) == Duration.zero) {
+        _a.value = 1;
+      } else {
+        _a.forward();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _a.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.fs;
+    return Semantics(
+      label: context.tr('हो गया', 'Done'),
+      child: AnimatedBuilder(
+        animation: _a,
+        builder: (context, _) {
+          final pop = Curves.easeOutBack.transform((_a.value / 0.55).clamp(0, 1));
+          final draw = Curves.easeOutCubic.transform(((_a.value - 0.35) / 0.65).clamp(0, 1));
+          return Transform.scale(
+            scale: pop,
+            child: Container(
+              width: widget.size,
+              height: widget.size,
+              decoration: BoxDecoration(color: c.marigoldSoft, shape: BoxShape.circle),
+              child: CustomPaint(painter: _CheckPainter(draw, c.onMarigoldSoft)),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _CheckPainter extends CustomPainter {
+  _CheckPainter(this.t, this.color);
+  final double t;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (t <= 0) return;
+    final w = size.width;
+    final path = Path()
+      ..moveTo(w * 0.29, w * 0.52)
+      ..lineTo(w * 0.44, w * 0.66)
+      ..lineTo(w * 0.72, w * 0.37);
+    final metric = path.computeMetrics().first;
+    canvas.drawPath(
+      metric.extractPath(0, metric.length * t),
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.085
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CheckPainter old) => old.t != t || old.color != color;
 }
 
 /// Snack bar for errors, in plain words.

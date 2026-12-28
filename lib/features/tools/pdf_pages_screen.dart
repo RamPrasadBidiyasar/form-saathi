@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
@@ -174,6 +175,7 @@ class _PdfPagesScreenState extends ConsumerState<PdfPagesScreen> with PendingFil
         if (t.selected) (i, t),
     ];
     if (removed.isEmpty) return;
+    HapticFeedback.mediumImpact();
     setState(() {
       _tiles.removeWhere((t) => t.selected);
       _saved = false;
@@ -353,8 +355,14 @@ class _PdfPagesScreenState extends ConsumerState<PdfPagesScreen> with PendingFil
                 key: ValueKey(_tiles[i].id),
                 tile: _tiles[i],
                 number: i + 1,
-                onTap: () => setState(() => _tiles[i].selected = !_tiles[i].selected),
-                onRotate: () => setState(() => _tiles[i].ref = _tiles[i].ref.rotated()),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _tiles[i].selected = !_tiles[i].selected);
+                },
+                onRotate: () {
+                  HapticFeedback.lightImpact();
+                  setState(() => _tiles[i].ref = _tiles[i].ref.rotated());
+                },
                 onDropBefore: (from) => _move(from, i),
                 index: i,
               ),

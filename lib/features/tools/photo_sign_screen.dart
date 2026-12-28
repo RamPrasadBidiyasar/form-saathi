@@ -350,7 +350,7 @@ class _PhotoSignScreenState extends ConsumerState<PhotoSignScreen> with PendingF
                 color: Colors.white,
               ),
               child: r == null
-                  ? const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)))
+                  ? const LoadingBlock(radius: 0)
                   : FadeSwitch(
                       child: Image.memory(r.bytes, key: ValueKey(r.bytes.length), fit: BoxFit.contain, gaplessPlayback: true),
                     ),

@@ -10,6 +10,7 @@ import 'package:form_saathi/core/files.dart';
 import 'package:form_saathi/core/router.dart';
 import 'package:form_saathi/core/settings.dart';
 import 'package:form_saathi/core/tools.dart';
+import 'package:form_saathi/core/widgets/results.dart';
 import 'package:form_saathi/features/home/home_screen.dart';
 import 'package:form_saathi/main.dart';
 import 'package:material_ui/material_ui.dart';
@@ -234,6 +235,29 @@ void main() {
       final home = find.byType(HomeScreen);
       expect(find.descendant(of: home, matching: find.text('QR पढ़ें')), findsOneWidget);
       expect(find.descendant(of: home, matching: find.text('ID कार्ड प्रिंट')), findsNothing);
+    });
+  });
+
+  group('finish', () {
+    testWidgets('saving shows the done mark, the size and Share first', (t) async {
+      await openApp(t, at: '/tool/compress');
+      final f = File('${Directory.systemTemp.createTempSync('fs').path}/form.pdf')..writeAsBytesSync(List.filled(2048, 1));
+      showResult(t.element(find.byType(Scaffold).last), [f]);
+      await settle(t);
+      expect(find.byType(SuccessMark), findsOneWidget);
+      expect(find.text('तैयार है'), findsOneWidget);
+      expect(find.text('2 KB'), findsWidgets);
+      expect(find.text('1 फ़ाइल सेव हुई'), findsOneWidget);
+      final share = t.getRect(find.text('शेयर करें'));
+      expect(share.top, lessThan(t.getRect(find.text('यहाँ सेव करें…')).top), reason: 'Share is the main action, on top');
+    });
+
+    testWidgets('every tool says files stay on the device before a file is chosen', (t) async {
+      for (final id in ['photo-sign', 'pdf-pages', 'compress', 'qr-read']) {
+        await openApp(t, at: '/tool/$id');
+        expect(find.textContaining('इसी'), findsWidgets, reason: id);
+        expect(t.takeException(), isNull);
+      }
     });
   });
 

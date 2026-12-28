@@ -70,30 +70,67 @@ class StepIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     final labels = [context.tr('चुनें', 'Choose'), context.tr('सेट करें', 'Arrange'), context.tr('जाँचें', 'Check'), context.tr('सेव', 'Finish')];
     final c = context.fs;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.s + 2),
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++) ...[
-            if (i > 0)
-              Expanded(
-                child: AnimatedContainer(
-                  duration: Motion.of(context, Motion.medium),
-                  height: 2,
-                  margin: const EdgeInsets.symmetric(horizontal: 6),
-                  color: i <= step ? c.blue : c.rule,
+    final d = Motion.of(context, Motion.medium);
+    Widget dot(int i) {
+      final done = i < step, now = i == step;
+      return AnimatedContainer(
+        duration: d,
+        curve: Motion.curve,
+        width: 20,
+        height: 20,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: done || now ? c.blue : c.bg,
+          border: Border.all(color: done || now ? c.blue : c.rule, width: 1.5),
+        ),
+        child: done
+            ? Icon(Icons.check_rounded, size: 13, color: c.onBlue)
+            : Text(
+                '${i + 1}',
+                style: context.text.labelSmall?.copyWith(color: now ? c.onBlue : c.muted, fontWeight: FontWeight.w800, height: 1),
+              ),
+      );
+    }
+
+    return Semantics(
+      label: context.tr('चरण ${step + 1} / 4: ${labels[step]}', 'Step ${step + 1} of 4: ${labels[step]}'),
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.s + 2),
+        child: Row(
+          children: [
+            for (var i = 0; i < labels.length; i++) ...[
+              if (i > 0)
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(1),
+                    child: Stack(
+                      children: [
+                        Container(height: 2, margin: const EdgeInsets.symmetric(horizontal: 6), color: c.rule),
+                        AnimatedFractionallySizedBox(
+                          duration: d,
+                          curve: Motion.curve,
+                          widthFactor: i <= step ? 1 : 0,
+                          child: Container(height: 2, margin: const EdgeInsets.symmetric(horizontal: 6), color: c.blue),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
+              dot(i),
+              const SizedBox(width: 5),
+              AnimatedDefaultTextStyle(
+                duration: d,
+                style: context.text.labelMedium!.copyWith(
+                  color: i == step ? c.ink : (i < step ? c.ink : c.muted),
+                  fontWeight: i == step ? FontWeight.w800 : FontWeight.w600,
+                ),
+                child: Text(labels[i]),
               ),
-            AnimatedDefaultTextStyle(
-              duration: Motion.of(context, Motion.medium),
-              style: context.text.labelMedium!.copyWith(
-                color: i == step ? c.blue : (i < step ? c.ink : c.muted),
-                fontWeight: i == step ? FontWeight.w800 : FontWeight.w600,
-              ),
-              child: Text('${i + 1} ${labels[i]}'),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

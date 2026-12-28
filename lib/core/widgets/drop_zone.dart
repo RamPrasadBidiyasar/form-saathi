@@ -79,50 +79,71 @@ class _DropZoneState extends State<DropZone> {
     };
     final title = Text(
       widget.title ?? (isDesktop ? context.tr('$what यहाँ छोड़ें', 'Drop $what here') : context.tr('$what चुनें', 'Choose $what')),
-      style: context.text.titleMedium,
+      style: widget.compact ? context.text.titleMedium : context.text.titleLarge,
       textAlign: widget.compact ? TextAlign.start : TextAlign.center,
       maxLines: widget.compact ? 1 : null,
       overflow: widget.compact ? TextOverflow.ellipsis : null,
     );
+    final hintText =
+        widget.hint ??
+        (isDesktop
+            ? context.tr('या नीचे बटन से चुनें (Ctrl+O)', 'or use the button below (Ctrl+O)')
+            : context.tr('गैलरी या फ़ाइलों से चुनें', 'From your gallery or files'));
     final hint = Text(
-      widget.hint ??
-          (isDesktop
-              ? context.tr('या नीचे बटन से चुनें (Ctrl+O)', 'or use the button below (Ctrl+O)')
-              : context.tr('फ़ाइलें इसी फ़ोन में रहती हैं', 'Files stay on this phone')),
+      hintText,
       style: context.text.bodySmall,
       textAlign: widget.compact ? TextAlign.start : TextAlign.center,
       maxLines: widget.compact ? 2 : null,
       overflow: widget.compact ? TextOverflow.ellipsis : null,
     );
+    final size = widget.compact ? 56.0 : 76.0;
     final icon = AnimatedScale(
       scale: _hover ? 1.08 : 1,
       duration: Motion.of(context, Motion.fast),
-      child: Icon(widget.icon, size: widget.compact ? 36 : 44, color: c.blue),
+      curve: Motion.curve,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: c.blueSoft, shape: BoxShape.circle),
+        child: Icon(widget.icon, size: size * 0.5, color: c.blue),
+      ),
     );
-    final buttons = Wrap(
-      spacing: Space.s,
-      runSpacing: Space.s,
-      alignment: WrapAlignment.center,
+    final choose = FilledButton.icon(
+      onPressed: _busy ? null : _pick,
+      icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.folder_open_outlined),
+      label: Text(context.tr('फ़ाइल चुनें', 'Choose file')),
+    );
+    final cam = widget.camera && hasCamera
+        ? OutlinedButton.icon(onPressed: _camera, icon: const Icon(Icons.photo_camera_outlined), label: Text(context.tr('कैमरा', 'Camera')))
+        : null;
+    // Files never leave the device: said quietly under every empty tool.
+    final trust = Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        FilledButton.icon(
-          onPressed: _busy ? null : _pick,
-          icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.folder_open_outlined),
-          label: Text(context.tr('फ़ाइल चुनें', 'Choose file')),
+        Icon(Icons.lock_outline_rounded, size: 14, color: c.muted),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            isDesktop
+                ? context.tr('फ़ाइलें इसी कंप्यूटर पर रहती हैं', 'Files stay on this computer')
+                : context.tr('फ़ाइलें इसी फ़ोन में रहती हैं', 'Files stay on this phone'),
+            style: context.text.labelSmall?.copyWith(color: c.muted),
+          ),
         ),
-        if (widget.camera && hasCamera)
-          OutlinedButton.icon(onPressed: _camera, icon: const Icon(Icons.photo_camera_outlined), label: Text(context.tr('कैमरा', 'Camera'))),
       ],
     );
+
     final zone = AnimatedContainer(
       duration: Motion.of(context, Motion.fast),
       curve: Motion.curve,
       padding: widget.compact
           ? const EdgeInsets.symmetric(horizontal: Space.xl, vertical: Space.l)
-          : const EdgeInsets.symmetric(horizontal: Space.xl, vertical: Space.xxl + 8),
+          : const EdgeInsets.fromLTRB(Space.xl, Space.xxl, Space.xl, Space.xl),
       decoration: BoxDecoration(
-        color: _hover ? c.blueSoft : c.surface,
-        borderRadius: Radii.lg,
+        color: _hover ? c.blueSoft : (widget.compact ? c.surface : c.bg),
+        borderRadius: BorderRadius.circular(widget.compact ? Radii.l : 20),
         border: Border.all(color: _hover ? c.blue : c.rule, width: _hover ? 2 : 1),
+        boxShadow: widget.compact || _hover ? null : [BoxShadow(color: c.blue.withValues(alpha: 0.06), blurRadius: 24, offset: const Offset(0, 8))],
       ),
       child: widget.compact
           ? Row(
@@ -137,19 +158,30 @@ class _DropZoneState extends State<DropZone> {
                   ),
                 ),
                 const SizedBox(width: Space.l),
-                buttons,
+                Wrap(spacing: Space.s, runSpacing: Space.s, children: [choose, ?cam]),
               ],
             )
           : Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 icon,
-                const SizedBox(height: Space.m),
+                const SizedBox(height: Space.l),
                 title,
                 const SizedBox(height: 6),
                 hint,
+                const SizedBox(height: Space.xl),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 320),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(height: 48, child: choose),
+                      if (cam != null) ...[const SizedBox(height: Space.s), SizedBox(height: 48, child: cam)],
+                    ],
+                  ),
+                ),
                 const SizedBox(height: Space.l),
-                buttons,
+                trust,
               ],
             ),
     );

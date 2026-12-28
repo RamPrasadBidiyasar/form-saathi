@@ -90,3 +90,51 @@ class CountText extends StatelessWidget {
     );
   }
 }
+
+/// A soft pulsing block that stands in for a picture still being made,
+/// instead of a spinner.
+class LoadingBlock extends StatefulWidget {
+  const LoadingBlock({super.key, this.radius = Radii.s});
+  final double radius;
+
+  @override
+  State<LoadingBlock> createState() => _LoadingBlockState();
+}
+
+class _LoadingBlockState extends State<LoadingBlock> with SingleTickerProviderStateMixin {
+  late final _a = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (Motion.of(context, Motion.fast) == Duration.zero) {
+      _a.stop();
+    } else if (!_a.isAnimating) {
+      _a.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _a.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.fs;
+    return Semantics(
+      label: 'Loading',
+      child: AnimatedBuilder(
+        animation: _a,
+        builder: (_, _) => DecoratedBox(
+          decoration: BoxDecoration(
+            color: Color.lerp(c.surface, c.rule, Curves.easeInOut.transform(_a.value) * 0.7),
+            borderRadius: BorderRadius.circular(widget.radius),
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+  }
+}
