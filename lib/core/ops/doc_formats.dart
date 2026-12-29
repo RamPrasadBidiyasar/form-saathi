@@ -1,0 +1,251 @@
+import '../i18n.dart';
+import 'small_ops.dart';
+
+/// A blank in a known format, such as the applicant's name.
+class FormatField {
+  const FormatField(this.key, this.label, {this.hint = ''});
+  final String key;
+  final Txt label;
+  final String hint;
+}
+
+/// A printed format the app knows by heart, so the Word file has the
+/// exact wording and a real table instead of whatever the photo reader
+/// made of small print. Only the blanks come from the photo.
+class DocFormat {
+  const DocFormat({required this.id, required this.title, required this.marks, required this.fields, required this.extract, required this.build});
+  final String id;
+  final Txt title;
+
+  /// Phrases that identify the format. Each entry lists ways it may be
+  /// spelled; spaces and nuktas are ignored when comparing.
+  final List<List<String>> marks;
+  final List<FormatField> fields;
+
+  /// Fills what it can from the photo's text.
+  final Map<String, String> Function(String text) extract;
+  final List<DocBlock> Function(Map<String, String> v, {required bool female}) build;
+
+  /// Share of [marks] found in [text], 0 to 1.
+  double score(String text) {
+    final t = squash(text);
+    final hit = marks.where((alts) => alts.any((a) => t.contains(squash(a)))).length;
+    return hit / marks.length;
+  }
+}
+
+/// Text with spaces, punctuation and nukta dots removed, and the common
+/// spelling twins made equal, for loose comparison.
+String squash(String s) => s
+    .replaceAll('\u093C', '')
+    .replaceAll(RegExp(r'[\s\p{P}।|]', unicode: true), '')
+    .replaceAll('ई', 'इ')
+    .replaceAll('ी', 'ि')
+    .replaceAll('ू', 'ु')
+    .replaceAll('ँ', 'ं')
+    .toLowerCase();
+
+/// The best known format for [text], if it matches well enough.
+DocFormat? matchFormat(String text, {double minScore = 0.5}) {
+  DocFormat? best;
+  var bestScore = 0.0;
+  for (final f in docFormats) {
+    final s = f.score(text);
+    if (s > bestScore) {
+      best = f;
+      bestScore = s;
+    }
+  }
+  return bestScore >= minScore ? best : null;
+}
+
+/// Text between [after] and the first of [before], cleaned up; null when
+/// either is missing or the result does not look like a short value.
+String? between(String text, String after, List<String> before, {int maxLength = 40}) {
+  final t = text.replaceAll(RegExp(r'\s+'), ' ');
+  final start = RegExp(after).firstMatch(t);
+  if (start == null) return null;
+  final rest = t.substring(start.end);
+  int? end;
+  for (final b in before) {
+    final m = RegExp(b).firstMatch(rest);
+    if (m != null && (end == null || m.start < end)) end = m.start;
+  }
+  if (end == null) return null;
+  final v = rest.substring(0, end).replaceAll(RegExp(r'^[\s,.:\-–]+|[\s,.:\-–]+$'), '');
+  if (v.isEmpty || v.length > maxLength) return null;
+  return v;
+}
+
+/// Everything the app knows. Add new formats here.
+final docFormats = <DocFormat>[pmaygAffidavit];
+
+/// Rajasthan: affidavit for a house under Pradhan Mantri Awas Yojana
+/// (Gramin), saying the family meets none of the ten exclusion rules.
+final pmaygAffidavit = DocFormat(
+  id: 'pmayg-affidavit',
+  title: const Txt('शपथ पत्र: प्रधानमंत्री आवास योजना (ग्रामीण)', 'Affidavit: PM Awas Yojana (Gramin)'),
+  marks: const [
+    ['शपथ पत्र', 'शपथपत्र', 'शपथ पूर्वक'],
+    ['प्रधानमंत्री आवास', 'प्रधान मंत्री आवास'],
+    ['मोटर साईकिल', 'मोटर साइकिल', 'मोटरसाइकिल', 'दुपहिया'],
+    ['किसान क्रेडिट', 'क्रेडिट कार्ड'],
+    ['सरकारी कर्मचारी'],
+    ['इन्कमटैक्स', 'इनकमटैक्स', 'इन्कम टैक्स', 'आयकर'],
+    ['असिंचित', 'सिंचित भूमि'],
+    ['मछली नाव', 'मेकेनाईज्ड', 'मैकेनाइज्ड', 'कृषि उपकरण'],
+  ],
+  fields: const [
+    FormatField('name', Txt('आवेदक का नाम', "Applicant's name")),
+    FormatField('relation', Txt('संबंध', 'Relation'), hint: 'पत्नी / पुत्र / पुत्री'),
+    FormatField('relative', Txt('पति / पिता का नाम', "Husband's / father's name")),
+    FormatField('caste', Txt('जाति', 'Caste')),
+    FormatField('village', Txt('गाँव (निवासी)', 'Village')),
+    FormatField('samiti', Txt('पंचायत समिति', 'Panchayat samiti')),
+    FormatField('tehsil', Txt('तहसील', 'Tehsil')),
+    FormatField('district', Txt('जिला', 'District')),
+    FormatField('sanction', Txt('प्रशासनिक स्वीकृति संख्या (हो तो)', 'Sanction number (if any)')),
+    FormatField('date', Txt('स्वीकृति दिनांक (हो तो)', 'Sanction date (if any)')),
+  ],
+  extract: _pmaygExtract,
+  build: _pmaygBuild,
+);
+
+const _relationWords = r'पत्नि|पत्नी|धर्मपत्नी|पुत्र|पुत्री|पति|विधवा';
+
+Map<String, String> _pmaygExtract(String text) {
+  final t = text.replaceAll('\u093C', '');
+  final v = <String, String?>{
+    'name': between(t, r'मैं\s', [_relationWords, 'जाति']),
+    'relative': between(t, '(?:$_relationWords)\\s', ['जाति', 'निवासी']),
+    'caste': between(t, r'जाति\s', ['निवासी']),
+    'village': between(t, r'निवासी\s', ['पंचायत समिति', 'ग्राम पंचायत', 'तहसील']),
+    'samiti': between(t, r'पंचायत समिति\s', ['तहसील', 'जिला']),
+    'tehsil': between(t, r'तहसील\s', ['जिला']),
+    'district': between(t, r'जिला\s', [r'\(', 'का शपथ', 'राज']),
+  };
+  final rel = RegExp(_relationWords).firstMatch(t)?[0];
+  return {
+    for (final e in v.entries)
+      if (e.value != null) e.key: e.value!,
+    if (rel != null) 'relation': rel.startsWith('पत्न') || rel == 'धर्मपत्नी' ? 'पत्नी' : rel,
+  };
+}
+
+/// The ten things the family must not have, as printed in the format.
+const pmaygCriteria = [
+  'मोटर साईकिल दुपहिया / तिपहिया / चौपहिया वाहन / मछली नाव होने पर।',
+  'मेकेनाईज्ड तिपहिया / चौपहिया वाहन कृषि उपकरण होने पर।',
+  'किसान क्रेडिट कार्ड, किसान सीमा 50 हजार या उससे अधिक होने पर।',
+  'परिवार का कोई सदस्य सरकारी कर्मचारी होने पर।',
+  'परिवार के गैर कृषि उद्यमों का सरकार के साथ पंजीकृत होने पर।',
+  'परिवार के किसी भी सदस्य की आय अधिकतम रुपये 10 हजार प्रति माह या अधिक होने पर।',
+  'इन्कमटैक्स होने पर।',
+  'व्यावसायिक होने पर।',
+  'स्वयं 25 एकड़ या अधिक सिंचित भूमि।',
+  '5 एकड़ या अधिक असिंचित भूमि।',
+];
+
+List<DocBlock> _pmaygBuild(Map<String, String> v, {required bool female}) {
+  String f(String key) {
+    final s = (v[key] ?? '').trim();
+    return s.isEmpty ? '..................' : s;
+  }
+
+  final karti = female ? 'करती' : 'करता';
+  final rahunga = female ? 'रहूँगी' : 'रहूँगा';
+  final relation = (v['relation'] ?? '').trim().isNotEmpty ? v['relation']!.trim() : (female ? 'पत्नी' : 'पुत्र');
+  return [
+    const DocPara('शपथ पत्र', bold: true, center: true, size: 16, spaceAfter: 10),
+    DocPara(
+      'मैं ${f('name')} $relation ${f('relative')} जाति ${f('caste')} निवासी ${f('village')} पंचायत समिति ${f('samiti')} '
+      'तहसील ${f('tehsil')} जिला ${f('district')} (राज.) का शपथपूर्वक बयान $karti हूँ कि',
+      spaceAfter: 6,
+    ),
+    DocPara(
+      '1. मैं शपथ पूर्वक बयान $karti हूँ कि पंचायत समिति ${f('samiti')} की प्रशासनिक स्वीकृति संख्या ${f('sanction')} '
+      'दिनांक ${f('date')} द्वारा मेरे नाम से प्रधानमंत्री आवास योजना ग्रामीण में आवास स्वीकृत हुआ है।',
+      spaceAfter: 6,
+    ),
+    DocPara(
+      '2. मैं शपथ पूर्वक बयान $karti हूँ कि उक्त स्वीकृत आवास हेतु मेरे द्वारा प्रस्तुत आवेदन पत्र में क्रम संख्या 10 के '
+      'बिन्दु संख्या 01 से 10 तक के बिन्दुओं में वर्णित निम्न सुविधाएँ मेरे पास उपलब्ध नहीं हैं :-',
+      spaceAfter: 6,
+    ),
+    DocTable(
+      [
+        ['क्र.स.', 'मापदण्ड', 'विशेष विवरण'],
+        for (final (i, c) in pmaygCriteria.indexed) [(i + 1).toString().padLeft(2, '0'), c, 'नहीं है।'],
+      ],
+      widths: const [0.1, 0.68, 0.22],
+    ),
+    const DocPara('', spaceAfter: 4),
+    DocPara(
+      '3. मैं शपथ पूर्वक बयान $karti हूँ कि उपरोक्त क्रम संख्या 02 के बिन्दु संख्या 01 से 10 तक के संबंध में कोई जानकारी '
+      'छिपाने के कारण उक्त प्रधानमंत्री आवास योजना ग्रामीण में स्वीकृत आवास निरस्त करने का अधिकार यथास्थिति ग्राम पंचायत / '
+      'पंचायत समिति / जिला परिषद / राज्य सरकार / न्यायालय के पास सुरक्षित रहेगा तथा निरस्तीकरण के संबंध में मैं किसी भी '
+      'क्षतिपूर्ति का दावेदार नहीं $rahunga एवं तथ्य छिपाकर लाभ प्राप्त करने का दोषी पाये जाने पर राज्य सरकार द्वारा '
+      'दण्डनीय कार्यवाही एवं प्राप्त अनुदान राशि लौटाने हेतु मैं स्वयं जिम्मेदार $rahunga।',
+      spaceAfter: 6,
+    ),
+    const DocPara(
+      '4. यह कि मेरे इस शपथ पत्र की मद संख्या 01 से 03 में अंकित तथ्य मेरी जानकारी एवं विश्वास में सही एवं सत्य हैं, '
+      'इसमें कुछ भी छिपाया नहीं गया है। ईश्वर मेरी मदद करे।',
+      spaceAfter: 36,
+    ),
+    const DocTable(
+      [
+        ['हस्ताक्षर साक्षी', 'हस्ताक्षर / अंगूठा निशानी आवेदक'],
+      ],
+      widths: [0.5, 0.5],
+      headerRows: 0,
+      borders: false,
+      alignLastRight: true,
+    ),
+  ];
+}
+
+/// Any photo that matches no format: its text as paragraphs. Rows of
+/// side-by-side pieces (joined by wide gaps in [text]) become a table.
+List<DocBlock> plainBlocks(String text) {
+  final out = <DocBlock>[];
+  final cells = RegExp(r' {4,}');
+  for (final para in text.split(RegExp(r'\n\s*\n'))) {
+    final words = <String>[];
+    final table = <List<String>>[];
+    void flush() {
+      if (words.isNotEmpty) out.add(DocPara(words.join(' '), spaceAfter: 6));
+      if (table.isNotEmpty) out.add(DocTable([...table], headerRows: 0, widths: _widths(table)));
+      words.clear();
+      table.clear();
+    }
+
+    for (final raw in para.split('\n')) {
+      final line = raw.trim();
+      if (line.isEmpty) continue;
+      if (cells.hasMatch(line)) {
+        if (words.isNotEmpty) {
+          out.add(DocPara(words.join(' '), spaceAfter: 6));
+          words.clear();
+        }
+        table.add(line.split(cells));
+      } else {
+        if (table.isNotEmpty) {
+          out.add(DocTable([...table], headerRows: 0, widths: _widths(table)));
+          table.clear();
+        }
+        words.add(line);
+      }
+    }
+    flush();
+  }
+  return out;
+}
+
+/// Column widths that follow how much each column holds.
+List<double> _widths(List<List<String>> rows) {
+  final cols = rows.fold<int>(0, (m, r) => r.length > m ? r.length : m);
+  final need = [for (var c = 0; c < cols; c++) rows.map((r) => c < r.length ? r[c].length : 0).fold<int>(0, (m, n) => n > m ? n : m).clamp(3, 60).toDouble()];
+  final total = need.fold<double>(0, (a, b) => a + b);
+  return [for (final n in need) n / total];
+}

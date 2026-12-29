@@ -57,6 +57,7 @@ Get the latest build from [Releases](../../releases/latest):
 
 **More**
 - **QR maker**: link, text, Wi-Fi, phone. **QR reader** from a photo or screenshot.
+- **Photo to Word** (Android): reads Hindi and English from a photo of a printed page, offline, and makes an editable Word file. Known formats, such as the Rajasthan PM Awas Yojana (Gramin) affidavit, come out in clean typed wording with a real table, names and places filled from the photo. Signatures and seals are left out. On computers the format can be filled by hand.
 - **Kruti Dev to Unicode** converter for old Hindi typing.
 - **Age calculator** on a cut-off date (years, months, days).
 - **Phone and computer** in both directions over the same Wi-Fi, or with the laptop on the phone's hotspot. The other device needs only a browser: scan the QR, then send files up or download the ones shared from here. No internet, cable or app is needed on the other side. Each session gets a random link token and ends when you press Stop.

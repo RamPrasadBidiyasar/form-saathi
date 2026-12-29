@@ -5,6 +5,7 @@ import '../features/tools/compress_screen.dart';
 import '../features/tools/id_card_screen.dart';
 import '../features/tools/images_to_pdf_screen.dart';
 import '../features/tools/kruti_screen.dart';
+import '../features/tools/photo_word_screen.dart';
 import '../features/tools/passport_screen.dart';
 import '../features/tools/pdf_convert_screens.dart';
 import '../features/tools/pdf_pages_screen.dart';
@@ -166,6 +167,16 @@ final tools = <ToolDef>[
     accepts: Pick.pdfs,
     keywords: 'pdf to word docx doc text वर्ड',
     builder: () => const PdfToWordScreen(),
+  ),
+  ToolDef(
+    id: 'photo-word',
+    title: const Txt('फ़ोटो से Word', 'Photo to Word'),
+    subtitle: const Txt('छपे पेज की फ़ोटो से टाइप किया Word, शपथ पत्र फ़ॉर्मेट भी', 'Typed Word from a photo of a page, affidavit formats too'),
+    icon: Icons.text_snippet_outlined,
+    group: ToolGroup.more,
+    accepts: Pick.images,
+    keywords: 'ocr text word docx typing affidavit shapath patra photo to text image to word टाइप शपथ पत्र टेक्स्ट वर्ड',
+    builder: () => const PhotoWordScreen(),
   ),
   ToolDef(
     id: 'qr',

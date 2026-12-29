@@ -68,3 +68,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Hindi (Devanagari) model for "Photo to Word". Bundled, so it works offline.
+    implementation("com.google.mlkit:text-recognition-devanagari:16.0.1")
+}

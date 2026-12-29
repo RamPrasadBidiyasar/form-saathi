@@ -40,16 +40,102 @@ String wifiQr({required String ssid, String password = '', String security = 'WP
 // ------------------------------------------------------------------ docx
 
 /// Builds a minimal .docx with one paragraph per line and a page break
-/// between pages. Opens in Word, LibreOffice and Google Docs.
-Uint8List buildDocx(List<String> pages) {
+/// between pages.
+Uint8List buildDocx(List<String> pages) => buildRichDocx([
+  for (var i = 0; i < pages.length; i++) ...[
+    for (final line in pages[i].replaceAll('\r\n', '\n').split('\n')) DocPara(line),
+    if (i < pages.length - 1) const DocPageBreak(),
+  ],
+]);
+
+/// A piece of a Word document.
+sealed class DocBlock {
+  const DocBlock();
+}
+
+class DocPara extends DocBlock {
+  const DocPara(this.text, {this.bold = false, this.center = false, this.size = 12, this.spaceAfter = 0, this.right = false});
+  final String text;
+  final bool bold, center, right;
+
+  /// Points.
+  final double size;
+
+  /// Points of space after the paragraph.
+  final double spaceAfter;
+}
+
+class DocTable extends DocBlock {
+  const DocTable(this.rows, {this.widths, this.headerRows = 1, this.borders = true, this.alignLastRight = false});
+  final List<List<String>> rows;
+
+  /// Lines around and between cells. Off for a signature row.
+  final bool borders;
+
+  /// Right-align the last column (the applicant signs on the right).
+  final bool alignLastRight;
+
+  /// Column widths as fractions of the text width.
+  final List<double>? widths;
+  final int headerRows;
+}
+
+class DocPageBreak extends DocBlock {
+  const DocPageBreak();
+}
+
+/// Builds a .docx from paragraphs and tables. Hindi uses Nirmala UI, which
+/// every Windows has, so the file opens right in Word without extra fonts.
+Uint8List buildRichDocx(List<DocBlock> blocks) {
   String esc(String s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll(RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F]'), '');
-  const font = '<w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Nirmala UI"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr>';
+  String run(String text, {bool bold = false, double size = 12}) {
+    final hs = (size * 2).round();
+    return '<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Nirmala UI"/>${bold ? '<w:b/><w:bCs/>' : ''}'
+        '<w:sz w:val="$hs"/><w:szCs w:val="$hs"/></w:rPr><w:t xml:space="preserve">${esc(text)}</w:t></w:r>';
+  }
+
+  String para(DocPara p) {
+    final jc = p.center ? '<w:jc w:val="center"/>' : (p.right ? '<w:jc w:val="right"/>' : '');
+    return '<w:p><w:pPr><w:spacing w:after="${(p.spaceAfter * 20).round()}" w:line="300" w:lineRule="auto"/>$jc</w:pPr>'
+        '${run(p.text, bold: p.bold, size: p.size)}</w:p>';
+  }
+
+  const textWidth = 11906 - 1134 * 2; // A4 minus margins, in twentieths of a point
   final body = StringBuffer();
-  for (var i = 0; i < pages.length; i++) {
-    for (final line in pages[i].replaceAll('\r\n', '\n').split('\n')) {
-      body.write('<w:p><w:r>$font<w:t xml:space="preserve">${esc(line)}</w:t></w:r></w:p>');
+  for (final b in blocks) {
+    switch (b) {
+      case DocPara():
+        body.write(para(b));
+      case DocPageBreak():
+        body.write('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
+      case DocTable():
+        final cols = b.rows.fold<int>(0, (m, r) => r.length > m ? r.length : m);
+        final widths = [for (var i = 0; i < cols; i++) ((b.widths != null && i < b.widths!.length ? b.widths![i] : 1 / cols) * textWidth).round()];
+        const border =
+            '<w:top w:val="single" w:sz="6" w:color="000000"/><w:left w:val="single" w:sz="6" w:color="000000"/>'
+            '<w:bottom w:val="single" w:sz="6" w:color="000000"/><w:right w:val="single" w:sz="6" w:color="000000"/>'
+            '<w:insideH w:val="single" w:sz="6" w:color="000000"/><w:insideV w:val="single" w:sz="6" w:color="000000"/>';
+        body.write(
+          '<w:tbl><w:tblPr><w:tblW w:w="$textWidth" w:type="dxa"/><w:tblBorders>${b.borders ? border : ''}</w:tblBorders>'
+          '<w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>',
+        );
+        for (final w in widths) {
+          body.write('<w:gridCol w:w="$w"/>');
+        }
+        body.write('</w:tblGrid>');
+        for (final (ri, r) in b.rows.indexed) {
+          body.write('<w:tr>');
+          for (var ci = 0; ci < cols; ci++) {
+            final text = ci < r.length ? r[ci] : '';
+            body.write(
+              '<w:tc><w:tcPr><w:tcW w:w="${widths[ci]}" w:type="dxa"/></w:tcPr>'
+              '${para(DocPara(text, bold: ri < b.headerRows, size: 11, right: b.alignLastRight && ci == cols - 1 && cols > 1))}</w:tc>',
+            );
+          }
+          body.write('</w:tr>');
+        }
+        body.write('</w:tbl>');
     }
-    if (i < pages.length - 1) body.write('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
   }
   final doc =
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
