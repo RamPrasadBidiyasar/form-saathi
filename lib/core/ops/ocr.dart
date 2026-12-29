@@ -165,7 +165,12 @@ Future<NameLines?> readNameLines(OcrEngine engine, OcrPage page, RegExp from, Re
   final top = a.$2.floor().clamp(0, im.height - 1);
   final band = img.copyCrop(im, x: 0, y: top, width: im.width, height: a.$3.ceil().clamp(top + 1, im.height) - top);
   // Darkest ink only, then a gentler cut for paler print.
-  return (img.encodeJpg(band, quality: 90), [for (final (lo, hi) in const [(20, 80), (0, 120)]) img.encodeJpg(_levels(band, lo, hi), quality: 95)]);
+  return (
+    img.encodeJpg(band, quality: 90),
+    [
+      for (final (lo, hi) in const [(20, 80), (0, 120)]) img.encodeJpg(_levels(band, lo, hi), quality: 95),
+    ],
+  );
 }
 
 /// Everything darker than [lo] turns black and lighter than [hi] white.

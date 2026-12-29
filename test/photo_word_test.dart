@@ -166,11 +166,13 @@ void main() {
 
   group('real readings of a stamp-paper affidavit', () {
     // As read on Android: "RAJASTHAN" is printed over the start of the line.
-    const page = 'शपथ पत्र    CF 123456\n'
+    const page =
+        'शपथ पत्र    CF 123456\n'
         'राजस्थन्न गौता वरमा पलि मोहन लाल जाति माली निवासी रामपूरा पंचायत समिति फुलेरा\n'
         'षतिहसील फुलेरा जिला खैरथल-तिजारा (राज.) का शपथपूर्वक बयान करती हूँ कि\n'
         '4. यह कि मैने शपथ पत्र की मद संख्या 01 से 03 को अपने जाति इल्म व यकिन से';
-    const darkInk = '২ज मैं गीत वर्मा पत्नि मोहन लाल जाति माली निवासी रामपूरा पंचायत समिति फुलेरा\n'
+    const darkInk =
+        '২ज मैं गीत वर्मा पत्नि मोहन लाल जाति माली निवासी रामपूरा पंचायत समिति फुलेरा\n'
         'तहसील फुलेरा जिला खैरथल- तिजारा (राज ) का शपथपूर्वक बयान करती हूँ कि';
 
     test('the darkest-ink reading wins, and every blank is filled', () {
@@ -258,7 +260,11 @@ void main() {
       final district = find.widgetWithText(TextField, 'खैरथल-तिजारा');
       await t.scrollUntilVisible(district, 150, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
       expect(district, findsOneWidget);
-      await t.scrollUntilVisible(find.text('फ़ोटो का टेक्स्ट'), -150, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
+      await t.scrollUntilVisible(
+        find.text('फ़ोटो का टेक्स्ट'),
+        -150,
+        scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first,
+      );
       expect(find.text('Word बनाएँ'), findsOneWidget);
       await t.tap(find.text('फ़ोटो का टेक्स्ट'));
       await t.pump(const Duration(milliseconds: 300));

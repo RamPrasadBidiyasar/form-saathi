@@ -9,6 +9,7 @@ import '../../core/files.dart';
 import '../../core/i18n.dart';
 import '../../core/ops/doc_formats.dart';
 import '../../core/ops/ocr.dart';
+import '../../core/ops/page_layout.dart';
 import '../../core/ops/small_ops.dart';
 import '../../core/router.dart';
 import '../../core/widgets/drop_zone.dart';
@@ -39,6 +40,7 @@ class _PhotoWordScreenState extends ConsumerState<PhotoWordScreen> with PendingF
   final _text = TextEditingController();
   FormatDraft? _draft; // the known format it was recognised as
   bool _useFormat = true;
+  List<String> _leftOut = const []; // stamp print, seals and signatures
   Uint8List? _nameLines; // that part of the photo, to check the names against
 
   @override
@@ -61,12 +63,14 @@ class _PhotoWordScreenState extends ConsumerState<PhotoWordScreen> with PendingF
       final work = await Directory.systemTemp.createTemp('fs_ocr');
       final page = await readUpright(engine, path, work);
       final text = linesToText(page.lines);
+      final layout = layoutPage(page.lines);
       final f = matchFormat(text);
       final names = f?.nameLines == null ? null : await readNameLines(engine, page, f!.nameLines!.$1, f.nameLines!.$2, work);
       work.delete(recursive: true).ignore();
       if (!mounted) return;
       setState(() {
-        _text.text = text;
+        _text.text = layout.text;
+        _leftOut = layout.leftOut;
         _read = true;
         _busy = false;
         _draft?.dispose();
@@ -103,6 +107,7 @@ class _PhotoWordScreenState extends ConsumerState<PhotoWordScreen> with PendingF
     _read = false;
     _draft = null;
     _nameLines = null;
+    _leftOut = const [];
     _text.clear();
     _saved = false;
   });
@@ -207,7 +212,7 @@ class _PhotoWordScreenState extends ConsumerState<PhotoWordScreen> with PendingF
   Widget _result() {
     final c = context.fs;
     final f = _draft?.format;
-    final emptyRead = _text.text.trim().isEmpty && f == null;
+    final emptyRead = _text.text.trim().isEmpty && _leftOut.isEmpty && f == null;
     return ListView(
       key: const ValueKey('result'),
       padding: const EdgeInsets.all(Space.l),
@@ -261,6 +266,19 @@ class _PhotoWordScreenState extends ConsumerState<PhotoWordScreen> with PendingF
             style: context.text.bodyLarge,
             decoration: const InputDecoration(alignLabelWithHint: true),
           ),
+          if (_text.text.contains('|')) ...[
+            const SizedBox(height: Space.s),
+            Text(
+              context.tr('| का निशान तालिका के खाने अलग करता है। इसे रहने दें।', 'The | sign separates the boxes of a table. Keep it.'),
+              style: context.text.bodySmall,
+            ),
+          ],
+          if (_leftOut.isNotEmpty) ...[
+            const SizedBox(height: Space.l),
+            Text(context.tr('मोहर, साइन या स्टाम्प की छपाई मानकर छोड़ा गया', 'Left out as seal, signature or stamp print'), style: context.text.labelMedium),
+            const SizedBox(height: Space.xs),
+            SelectableText(_leftOut.join(' · '), style: context.text.bodySmall),
+          ],
         ],
       ],
     );

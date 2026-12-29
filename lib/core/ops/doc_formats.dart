@@ -362,42 +362,56 @@ final _pmaygBody = <DocBlock>[
   const DocEnds('हस्ताक्षर साक्षी', 'हस्ताक्षर / अंगूठा निशानी आवेदक'),
 ];
 
-/// Any photo that matches no format: its text as paragraphs. Rows of
-/// side-by-side pieces (joined by wide gaps in [text]) become a table.
+/// Any photo that matches no format: its text as paragraphs. Lines with
+/// cells between bars (" | "), or two or more lines in a row with wide gaps,
+/// become a table; one line with a single wide gap keeps its two ends apart.
 List<DocBlock> plainBlocks(String text) {
   final out = <DocBlock>[];
-  final cells = RegExp(r' {4,}');
+  final wide = RegExp(r' {4,}');
   for (final para in text.split(RegExp(r'\n\s*\n'))) {
     final words = <String>[];
     final table = <List<String>>[];
+    var bars = false;
     void flush() {
       if (words.isNotEmpty) out.add(DocPara(words.join(' '), spaceAfter: 6));
-      if (table.isNotEmpty) out.add(DocTable([...table], headerRows: 0, widths: _widths(table)));
+      if (table.length > 1 || bars) {
+        out.add(DocTable([...table], headerRows: _hasHeader(table) ? 1 : 0, widths: _widths(table)));
+      } else if (table.isNotEmpty) {
+        final row = table.single;
+        out.add(row.length == 2 ? DocEnds(row[0], row[1]) : DocPara(row.join(' '), spaceAfter: 6));
+      }
       words.clear();
       table.clear();
+      bars = false;
     }
 
     for (final raw in para.split('\n')) {
       final line = raw.trim();
       if (line.isEmpty) continue;
-      if (cells.hasMatch(line)) {
-        if (words.isNotEmpty) {
-          out.add(DocPara(words.join(' '), spaceAfter: 6));
-          words.clear();
-        }
-        table.add(line.split(cells));
+      final bar = raw.contains('|');
+      if (bar || wide.hasMatch(line)) {
+        if (words.isNotEmpty || bar != bars) flush();
+        bars = bar;
+        table.add(bar ? [for (final c in raw.split('|')) c.trim()] : line.split(wide));
       } else {
-        if (table.isNotEmpty) {
-          out.add(DocTable([...table], headerRows: 0, widths: _widths(table)));
-          table.clear();
-        }
+        if (table.isNotEmpty) flush();
         words.add(line);
       }
     }
     flush();
   }
+  // The heading of the page, such as "शपथ पत्र".
+  if (out.length > 1 && out.first is DocPara) {
+    final t = (out.first as DocPara).text;
+    if (t.length <= 40 && RegExp(r'(पत्र|प्रमाण|फॉर्म|फ़ॉर्म|affidavit|certificate|form|application)$', caseSensitive: false).hasMatch(t)) {
+      out.first = DocPara(t, bold: true, center: true, size: 14, spaceAfter: 6);
+    }
+  }
   return out;
 }
+
+/// Whether the count in the first column starts only on the second row.
+bool _hasHeader(List<List<String>> rows) => rows.length > 1 && int.tryParse(rows[0][0]) == null && int.tryParse(rows[1][0]) == 1;
 
 /// Column widths that follow how much each column holds.
 List<double> _widths(List<List<String>> rows) {
