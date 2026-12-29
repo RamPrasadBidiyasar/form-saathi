@@ -68,7 +68,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.m),
               child: Text(g.heading.of(context), style: context.text.titleLarge),
             ),
-            if (g != ToolGroup.more) fade(_OpenFileStrip(kind: g == ToolGroup.pdf ? Pick.pdfs : Pick.images, onFiles: _suggest), 'open'),
+            if (g != ToolGroup.more) fade(_OpenFileStrip(kind: g == ToolGroup.pdf ? Pick.documents : Pick.images, onFiles: _suggest), 'open'),
             if (featured != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(Space.l, Space.m, Space.l, 0),
@@ -152,7 +152,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 // Search sits beside the heading when there is room.
                 final roomy = box.maxWidth >= 960;
                 final inner = box.maxWidth - Space.l * 2;
-                final columns = inner >= 5 * 172 ? 5 : (inner >= 4 * 172 ? 4 : 3);
+                final columns = inner >= 6 * 160 ? 6 : (inner >= 5 * 172 ? 5 : (inner >= 4 * 172 ? 4 : 3));
                 final width = (inner - Space.m * (columns - 1)) / columns;
                 var n = 0;
                 return ListView(
@@ -188,15 +188,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             children: [
                               Expanded(
                                 child: DropZone(
-                                  kind: Pick.imagesOrPdfs,
+                                  kind: Pick.readable,
                                   onFiles: _suggest,
                                   compact: true,
                                   padding: EdgeInsets.zero,
                                   icon: Icons.auto_awesome_motion_outlined,
                                   title: context.tr('फ़ाइल यहाँ छोड़ें', 'Drop a file here'),
                                   hint: context.tr(
-                                    'हम सही टूल बताएँगे · फ़ोटो या PDF · या बटन से चुनें (Ctrl+O)',
-                                    'We suggest the tool · photo or PDF · or use the button (Ctrl+O)',
+                                    'हम सही टूल बताएँगे · फ़ोटो, PDF या Word · या बटन से चुनें (Ctrl+O)',
+                                    'We suggest the tool · photo, PDF or Word · or use the button (Ctrl+O)',
                                   ),
                                 ),
                               ),
@@ -307,7 +307,7 @@ class _OpenFileStripState extends State<_OpenFileStrip> {
   @override
   Widget build(BuildContext context) {
     final c = context.fs;
-    final what = widget.kind == Pick.pdfs ? 'PDF' : context.tr('फ़ोटो', 'photo');
+    final what = widget.kind == Pick.documents ? context.tr('PDF या Word', 'PDF or Word file') : context.tr('फ़ोटो', 'photo');
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Space.l),
       child: Material(

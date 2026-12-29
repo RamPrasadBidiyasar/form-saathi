@@ -19,7 +19,8 @@ mixin PendingFilesMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     ref.listenManual(pendingFilesProvider, (_, next) {
       if (next.isEmpty || !mounted) return;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
+        // A tool lying under the one just opened must not take its files.
+        if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
         final files = ref.read(pendingFilesProvider.notifier).take();
         if (files.isNotEmpty) onFiles(files);
       });

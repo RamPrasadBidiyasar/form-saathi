@@ -70,6 +70,8 @@ void main() {
       expect(find.text('Photo & signature'), findsOneWidget);
       expect(find.text('Open a photo'), findsOneWidget);
       expect(find.text('More tools'), findsOneWidget);
+      await openApp(t, prefs: {'language': 'en'}, at: '/pdf');
+      expect(find.text('Open a PDF or Word file'), findsOneWidget);
     });
   });
 
@@ -85,7 +87,7 @@ void main() {
       expect(find.text('PDF का हर काम'), findsOneWidget);
       await t.tap(tab('और टूल'));
       await settle(t);
-      expect(find.text('QR, हिंदी टाइपिंग और उम्र'), findsOneWidget);
+      expect(find.text('शपथ पत्र, QR और हिंदी टाइपिंग'), findsOneWidget);
       await t.tap(tab('ट्रांसफ़र'));
       await settle(t);
       expect(find.text('जोड़ना शुरू करें'), findsOneWidget);
@@ -151,7 +153,7 @@ void main() {
       await settle(t);
       await t.binding.handlePopRoute();
       await settle(t);
-      expect(find.text('QR, हिंदी टाइपिंग और उम्र'), findsOneWidget, reason: 'back lands on the tab it started from');
+      expect(find.text('शपथ पत्र, QR और हिंदी टाइपिंग'), findsOneWidget, reason: 'back lands on the tab it started from');
     });
 
     testWidgets('no payment, history or arrow symbols anywhere', (t) async {

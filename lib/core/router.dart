@@ -92,5 +92,9 @@ void openPage(BuildContext context, String path) {
   }
 }
 
-/// Opens a tool by id.
-void openTool(BuildContext context, String id) => openPage(context, toolRoutes[id] ?? '/tool/$id');
+/// Opens a tool by id. If it is already on the screen it stays: waiting files
+/// go to it (see [PendingFilesMixin]) and not to a second, empty copy.
+void openTool(BuildContext context, String id) {
+  final path = toolRoutes[id] ?? '/tool/$id';
+  if (GoRouter.of(context).state.uri.path != path) openPage(context, path);
+}

@@ -50,6 +50,7 @@ Get the latest build from [Releases](../../releases/latest):
 **PDF**
 - **Merge & split**: join PDFs; drag to reorder; rotate or remove pages; select by page numbers (`1-3, 5, 8`); save the selected pages only, each page on its own, or **parts under a size** (e.g. 1 MB for portal uploads); **find blank pages**; print **2 or 4 pages per sheet**. Pages are copied as they are, so text stays sharp and selectable.
 - **PDF to JPG**, **remove a PDF password** (you must know it; Aadhaar password hint included), **PDF to Word** (text only).
+- **View a file**: read PDFs (search, zoom, print, password files) and Word `.docx` files, offline. Word files go through our own simple reader: text, lists, tables and pictures are shown, Kruti Dev and DevLys as Unicode, but pages may not break where Word breaks them, so print from Word. Old `.doc` files are only passed on to another app.
 
 **Print**
 - **ID card print**: front and back at the real 85.6 × 54 mm size, up to 8 per A4.
@@ -57,7 +58,8 @@ Get the latest build from [Releases](../../releases/latest):
 
 **More**
 - **QR maker**: link, text, Wi-Fi, phone. **QR reader** from a photo or screenshot.
-- **Photo to Word** (Android): reads Hindi and English from a photo of a printed page, offline, and makes an editable Word file. Known formats, such as the Rajasthan PM Awas Yojana (Gramin) affidavit, come out in clean typed wording with a real table, names and places filled from the photo. Signatures and seals are left out. On computers the format can be filled by hand.
+- **Photo to Word** (Android): reads Hindi and English from a photo of a printed page, offline, and makes an editable Word file. Known formats, such as the Rajasthan PM Awas Yojana (Gramin) affidavit, come out in clean typed wording with a real table, names and places filled from the photo. Signatures and seals are left out. On computers, use the affidavit formats below.
+- **Affidavit formats**: a searchable list of affidavits asked for at Rajasthan e-Mitra counters (ration card, food security, residence, caste, income, pension, late birth registration and more). See each one, save it **blank** as a Word file, or fill it in and save. Formats taken from printed forms and our own general drafts are marked apart. Add new ones in `lib/core/ops/affidavits.dart`.
 - **Kruti Dev to Unicode** converter for old Hindi typing.
 - **Age calculator** on a cut-off date (years, months, days).
 - **Phone and computer** in both directions over the same Wi-Fi, or with the laptop on the phone's hotspot. The other device needs only a browser: scan the QR, then send files up or download the ones shared from here. No internet, cable or app is needed on the other side. Each session gets a random link token and ends when you press Stop.

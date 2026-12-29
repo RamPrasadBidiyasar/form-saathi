@@ -86,6 +86,13 @@ void main() {
         expect(krutiToUnicode(unicodeToKruti(w)), w, reason: w);
       }
     });
+
+    test('the colon and the visarga share one key', () {
+      expect(unicodeToKruti('नाम : राम'), 'uke % jke');
+      for (final w in ['नाम : राम', 'दिनांक: 12.12.2026', 'पंचायत:', 'दुःख', 'अतः श्री', 'पुनः', 'प्रातः 10:30', 'रूप']) {
+        expect(krutiToUnicode(unicodeToKruti(w)), w, reason: w);
+      }
+    });
   });
 
   group('age', () {

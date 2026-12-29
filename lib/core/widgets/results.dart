@@ -200,7 +200,11 @@ class _ResultBody extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(vertical: 4),
                         child: Row(
                           children: [
-                            Icon(isPdfPath(f.path) ? Icons.picture_as_pdf_outlined : Icons.image_outlined, size: 18, color: c.muted),
+                            Icon(
+                              isPdfPath(f.path) ? Icons.picture_as_pdf_outlined : (isWordPath(f.path) ? Icons.description_outlined : Icons.image_outlined),
+                              size: 18,
+                              color: c.muted,
+                            ),
                             const SizedBox(width: Space.s),
                             Expanded(
                               child: Text(p.basename(f.path), style: context.text.titleSmall, overflow: TextOverflow.ellipsis),

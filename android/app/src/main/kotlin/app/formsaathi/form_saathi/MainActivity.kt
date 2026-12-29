@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -50,6 +51,7 @@ class MainActivity : FlutterActivity() {
                         initialWaiting = result
                     }
                 }
+                "open" -> result.success(openOutside(call.argument("path")!!, call.argument("type")!!))
                 else -> result.notImplemented()
             }
         }
@@ -68,6 +70,22 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+    }
+
+    /** Opens a file of this app in another one, such as Word. False if none can. */
+    private fun openOutside(path: String, type: String): Boolean = try {
+        val uri = FileProvider.getUriForFile(this, "$packageName.files", File(path), File(path).name.replace(Regex("^(\\d+_)+"), ""))
+        val view = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, type)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        // The chooser, without this app itself in it.
+        val chooser = Intent.createChooser(view, null)
+            .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(componentName))
+        val others = packageManager.queryIntentActivities(view, 0).any { it.activityInfo.packageName != packageName }
+        if (others) startActivity(chooser)
+        others
+    } catch (e: Exception) {
+        false
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -134,6 +152,8 @@ class MainActivity : FlutterActivity() {
                 "image/jpeg" -> safe += ".jpg"
                 "image/png" -> safe += ".png"
                 "image/webp" -> safe += ".webp"
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document" -> safe += ".docx"
+                "application/msword" -> safe += ".doc"
             }
         }
         return safe

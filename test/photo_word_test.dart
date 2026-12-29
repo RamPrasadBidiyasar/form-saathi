@@ -63,7 +63,7 @@ void main() {
     });
 
     test('names and places are taken from the reading', () {
-      final v = pmaygAffidavit.extract(affidavitReading);
+      final v = pmaygAffidavit.extract!(affidavitReading);
       expect(v['name'], 'गीता वर्मा');
       expect(v['relation'], 'पत्नी');
       expect(v['relative'], 'मोहन लाल');
@@ -75,7 +75,7 @@ void main() {
     });
 
     test('the Word file has the clean wording, the filled names and a 10-row table', () {
-      final v = pmaygAffidavit.extract(affidavitReading);
+      final v = pmaygAffidavit.extract!(affidavitReading);
       final xml = docXml(buildRichDocx(pmaygAffidavit.build(v, female: true)));
       expect(xml, contains('मैं गीता वर्मा पत्नी मोहन लाल जाति माली निवासी रामपुरा'));
       expect(xml, contains('बयान करती हूँ'));
@@ -187,7 +187,7 @@ void main() {
     });
 
     test('the plain reading alone still fills every blank', () {
-      final v = pmaygAffidavit.extract(page);
+      final v = pmaygAffidavit.extract!(page);
       expect(v['name'], 'गौता वरमा');
       expect(v['relation'], 'पत्नी');
       expect(v['relative'], 'मोहन लाल');
@@ -201,10 +201,10 @@ void main() {
 
     test('garbled forms of "wife" are understood; a surname is not one', () {
       for (final w in ['पत्नि', 'पत्ने', 'पलि', 'पाले', 'पतिनि', 'पल्नि', 'पति']) {
-        final v = pmaygAffidavit.extract('शपथ पत्र मैं गीता देवी $w राम लाल जाति माली निवासी');
+        final v = pmaygAffidavit.extract!('शपथ पत्र मैं गीता देवी $w राम लाल जाति माली निवासी');
         expect((v['name'], v['relation'], v['relative']), ('गीता देवी', 'पत्नी', 'राम लाल'), reason: w);
       }
-      final v = pmaygAffidavit.extract('मैं रमेश पाल पुत्र श्याम पाल जाति गडरिया निवासी');
+      final v = pmaygAffidavit.extract!('मैं रमेश पाल पुत्र श्याम पाल जाति गडरिया निवासी');
       expect((v['name'], v['relation'], v['relative']), ('रमेश पाल', 'पुत्र', 'श्याम पाल'));
     });
 
@@ -242,7 +242,7 @@ void main() {
         ),
       );
       // Reading runs in the background: wait for its result, not a fixed time.
-      final ready = files.isEmpty ? find.text(pmaygAffidavit.title.hi) : find.text('Word बनाएँ');
+      final ready = files.isEmpty ? find.text('शपथ पत्र फ़ॉर्मेट') : find.text('Word बनाएँ');
       for (var i = 0; i < 40 || (i < 1000 && ready.evaluate().isEmpty); i++) {
         await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
         await t.pump(const Duration(milliseconds: 50));
@@ -265,13 +265,14 @@ void main() {
       expect(find.textContaining('रामपुरा पंचायत समिति'), findsOneWidget, reason: 'the raw reading is editable too');
     });
 
-    testWidgets('without a reader (computer), a format can still be filled by hand', (t) async {
+    testWidgets('without a reader (computer), the formats are one tap away', (t) async {
       await open(t, _NoOcr());
       expect(find.textContaining('Android फ़ोन ऐप में है'), findsOneWidget);
-      await t.tap(find.text(pmaygAffidavit.title.hi));
-      await t.pump(const Duration(milliseconds: 300));
-      expect(find.widgetWithText(TextField, 'आवेदक का नाम'), findsOneWidget);
-      expect(find.text('Word बनाएँ'), findsOneWidget);
+      await t.tap(find.text('शपथ पत्र फ़ॉर्मेट'));
+      for (var i = 0; i < 10; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text(pmaygAffidavit.title.hi), findsOneWidget);
     });
   });
 }

@@ -15,7 +15,9 @@ import 'tool_scaffold.dart';
 /// picker and by files shared into the app from WhatsApp and other apps.
 Future<void> suggestTool(BuildContext context, WidgetRef ref, List<String> paths) async {
   if (paths.isEmpty) return;
-  final suggestions = tools.where((t) => paths.every(t.takes)).toList();
+  final fit = tools.where((t) => paths.every(t.takes));
+  // Reading comes first: it is what "Open with" is mostly for.
+  final suggestions = [...fit.where((t) => t.id == 'view' && paths.length == 1), ...fit.where((t) => t.id != 'view')];
   if (suggestions.isEmpty) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.tr('इस फ़ाइल के लिए कोई टूल नहीं है', 'No tool can open this file'))));
     return;

@@ -75,7 +75,8 @@ class _DropZoneState extends State<DropZone> {
       Pick.images => context.tr('फ़ोटो', 'photos'),
       Pick.pdfs => 'PDF',
       Pick.imagesOrPdfs => context.tr('फ़ोटो या PDF', 'photos or PDFs'),
-      Pick.any => context.tr('फ़ाइलें', 'files'),
+      Pick.documents => context.tr('PDF या Word फ़ाइल', 'PDF or Word files'),
+      Pick.readable || Pick.any => context.tr('फ़ाइलें', 'files'),
     };
     final title = Text(
       widget.title ?? (isDesktop ? context.tr('$what यहाँ छोड़ें', 'Drop $what here') : context.tr('$what चुनें', 'Choose $what')),

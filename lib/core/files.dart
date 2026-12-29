@@ -60,7 +60,8 @@ class Jobs {
   /// Writes an output file and returns it. Names never collide.
   Future<File> save(String name, List<int> bytes) async {
     await outputs.create(recursive: true);
-    var f = File(p.join(outputs.path, _safe(name)));
+    name = _safe(name);
+    var f = File(p.join(outputs.path, name));
     var i = 2;
     while (await f.exists()) {
       f = File(p.join(outputs.path, '${p.basenameWithoutExtension(name)} ($i)${p.extension(name)}'));
@@ -72,18 +73,24 @@ class Jobs {
   static String _safe(String n) => n.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
 }
 
-enum Pick { images, pdfs, imagesOrPdfs, any }
+enum Pick { images, pdfs, imagesOrPdfs, documents, readable, any }
 
 const _imageExt = ['jpg', 'jpeg', 'png', 'webp', 'bmp', 'gif', 'tif', 'tiff'];
 const _pdfExt = ['pdf'];
+// The old .doc is taken too, so the viewer can say what to do with it.
+const _wordExt = ['docx', 'docm', 'doc'];
 
 bool isImagePath(String path) => _imageExt.contains(p.extension(path).replaceFirst('.', '').toLowerCase());
 bool isPdfPath(String path) => p.extension(path).toLowerCase() == '.pdf';
+
+bool isWordPath(String path) => _wordExt.contains(p.extension(path).replaceFirst('.', '').toLowerCase());
 
 bool acceptsPath(Pick kind, String path) => switch (kind) {
   Pick.images => isImagePath(path),
   Pick.pdfs => isPdfPath(path),
   Pick.imagesOrPdfs => isImagePath(path) || isPdfPath(path),
+  Pick.documents => isPdfPath(path) || isWordPath(path),
+  Pick.readable => isImagePath(path) || isPdfPath(path) || isWordPath(path),
   Pick.any => true,
 };
 
@@ -93,6 +100,8 @@ Future<List<String>> pickFiles(Pick kind, {bool multiple = true}) async {
     Pick.images => _imageExt,
     Pick.pdfs => _pdfExt,
     Pick.imagesOrPdfs => [..._imageExt, ..._pdfExt],
+    Pick.documents => [..._pdfExt, ..._wordExt],
+    Pick.readable => [..._imageExt, ..._pdfExt, ..._wordExt],
     Pick.any => null,
   };
   final type = ext == null ? FileType.any : FileType.custom;

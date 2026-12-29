@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../features/tools/affidavits_screen.dart';
 import '../features/tools/age_screen.dart';
 import '../features/tools/compress_screen.dart';
 import '../features/tools/id_card_screen.dart';
@@ -12,6 +13,7 @@ import '../features/tools/pdf_pages_screen.dart';
 import '../features/tools/photo_sign_screen.dart';
 import '../features/tools/qr_screens.dart';
 import '../features/tools/scan_screen.dart';
+import '../features/tools/viewer_screen.dart';
 import '../features/transfer/transfer_screen.dart';
 import 'files.dart';
 import 'i18n.dart';
@@ -20,7 +22,7 @@ import 'i18n.dart';
 enum ToolGroup {
   photo(Txt('फ़ोटो', 'Photos'), Txt('फ़ोटो, साइन और प्रिंट', 'Photos, signatures and printing'), '/'),
   pdf(Txt('PDF', 'PDF'), Txt('PDF का हर काम', 'Everything PDF'), '/pdf'),
-  more(Txt('और टूल', 'More tools'), Txt('QR, हिंदी टाइपिंग और उम्र', 'QR, Hindi typing and age'), '/more');
+  more(Txt('और टूल', 'More tools'), Txt('शपथ पत्र, QR और हिंदी टाइपिंग', 'Affidavits, QR and Hindi typing'), '/more');
 
   const ToolGroup(this.label, this.heading, this.path);
   final Txt label;
@@ -169,14 +171,33 @@ final tools = <ToolDef>[
     builder: () => const PdfToWordScreen(),
   ),
   ToolDef(
+    id: 'view',
+    title: const Txt('फ़ाइल देखें', 'View a file'),
+    subtitle: const Txt('PDF और Word खोलकर पढ़ें', 'Open and read PDF and Word'),
+    icon: Icons.visibility_outlined,
+    group: ToolGroup.pdf,
+    accepts: Pick.documents,
+    keywords: 'viewer reader open read pdf word docx doc file print वर्ड पीडीएफ खोलें पढ़ें',
+    builder: () => const ViewerScreen(),
+  ),
+  ToolDef(
     id: 'photo-word',
     title: const Txt('फ़ोटो से Word', 'Photo to Word'),
-    subtitle: const Txt('छपे पेज की फ़ोटो से टाइप किया Word, शपथ पत्र फ़ॉर्मेट भी', 'Typed Word from a photo of a page, affidavit formats too'),
+    subtitle: const Txt('छपे पेज की फ़ोटो से टाइप किया Word', 'Typed Word from a photo of a page'),
     icon: Icons.text_snippet_outlined,
     group: ToolGroup.more,
     accepts: Pick.images,
     keywords: 'ocr text word docx typing affidavit shapath patra photo to text image to word टाइप शपथ पत्र टेक्स्ट वर्ड',
     builder: () => const PhotoWordScreen(),
+  ),
+  ToolDef(
+    id: 'affidavits',
+    title: const Txt('शपथ पत्र फ़ॉर्मेट', 'Affidavit formats'),
+    subtitle: const Txt('राशन, जाति, निवास… खाली या भरकर Word में', 'Ration, caste, residence, income… blank or filled, in Word'),
+    icon: Icons.gavel_outlined,
+    group: ToolGroup.more,
+    keywords: 'affidavit shapath sapat patra format blank word docx ration caste jati mool niwas income aay birth janm marriage gap lost name खाली घोषणा जन्म विवाह वारिस',
+    builder: () => const AffidavitsScreen(),
   ),
   ToolDef(
     id: 'qr',

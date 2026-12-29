@@ -1,42 +1,166 @@
 import '../i18n.dart';
+import 'affidavits.dart';
 import 'small_ops.dart';
 
 /// A blank in a known format, such as the applicant's name.
 class FormatField {
-  const FormatField(this.key, this.label, {this.hint = ''});
+  const FormatField(this.key, this.label, {this.hint = '', this.choices = const [], this.whenEmpty, this.dots = 18});
+
+  /// Son, daughter or wife of. Left empty, it offers the words that fit.
+  const FormatField.relation()
+    : key = 'relation',
+      label = const Txt('संबंध', 'Relation'),
+      hint = '',
+      choices = const ['पुत्र', 'पुत्री', 'पत्नी'],
+      whenEmpty = '[पुत्र|पुत्री/पत्नी]',
+      dots = 0;
+
   final String key;
   final Txt label;
   final String hint;
+
+  /// Usual answers, offered as buttons.
+  final List<String> choices;
+
+  /// What the page says while this is empty; dotted when null.
+  final String? whenEmpty;
+
+  /// How long the dotted blank is, so there is room to write by hand.
+  final int dots;
 }
 
-/// A printed format the app knows by heart, so the Word file has the
-/// exact wording and a real table instead of whatever the photo reader
-/// made of small print. Only the blanks come from the photo.
-class DocFormat {
-  const DocFormat({required this.id, required this.title, required this.marks, required this.fields, required this.nameLines, required this.extract, required this.build});
-  final String id;
-  final Txt title;
+enum FormatGroup {
+  housing(Txt('आवास', 'Housing')),
+  ration(Txt('राशन और खाद्य सुरक्षा', 'Ration and food security')),
+  residence(Txt('मूल निवास और जाति', 'Residence and caste')),
+  income(Txt('आय और पेंशन', 'Income and pension')),
+  family(Txt('जन्म, विवाह और परिवार', 'Birth, marriage and family')),
+  other(Txt('दूसरे काम', 'Other needs'));
 
-  /// Phrases that identify the format. Each entry lists ways it may be
-  /// spelled; spaces and nuktas are ignored when comparing.
-  final List<List<String>> marks;
+  const FormatGroup(this.label);
+  final Txt label;
+}
+
+/// Where a format's wording comes from.
+enum FormatSource {
+  /// A printed form in use in Rajasthan.
+  printed,
+
+  /// No fixed form exists; a general draft.
+  draft,
+}
+
+/// A format the app knows by heart, so the Word file has the exact wording
+/// and real tables. It can be made blank, filled by hand, or (when it has
+/// [marks] and [extract]) recognised in a photo and filled from it.
+class DocFormat {
+  const DocFormat({
+    required this.id,
+    required this.group,
+    required this.title,
+    required this.fields,
+    required this.body,
+    this.source = FormatSource.printed,
+    this.keywords = '',
+    this.note,
+    this.marks = const [],
+    this.nameLines,
+    this.extract,
+  });
+  final String id;
+  final FormatGroup group;
+  final Txt title;
+  final FormatSource source;
+  final String keywords;
+
+  /// Something to know before using it.
+  final Txt? note;
   final List<FormatField> fields;
 
+  /// The page. In its text, `{key}` is a blank, `[a|b]` the word for a man
+  /// or a woman, and `<a|b>` the same for the child it is about.
+  final List<DocBlock> body;
+
+  /// Phrases that identify the format in a photo. Each entry lists ways it
+  /// may be spelled; spaces and nuktas are ignored when comparing.
+  final List<List<String>> marks;
+
   /// The first and last printed line that hold the names and places.
-  final (RegExp, RegExp) nameLines;
+  final (RegExp, RegExp)? nameLines;
 
   /// Fills what it can from the photo's text.
-  final Map<String, String> Function(String text) extract;
-  final List<DocBlock> Function(Map<String, String> v, {required bool female}) build;
+  final Map<String, String> Function(String text)? extract;
+
+  DocFormat withBody(List<DocBlock> body) => DocFormat(
+    id: id,
+    group: group,
+    title: title,
+    fields: fields,
+    body: body,
+    source: source,
+    keywords: keywords,
+    note: note,
+    marks: marks,
+    nameLines: nameLines,
+    extract: extract,
+  );
+
+  /// Whether the wording depends on who is swearing.
+  bool get hasGender => _texts.any((t) => t.contains('[')) || fields.any((f) => f.whenEmpty?.contains('[') ?? false);
+
+  Iterable<String> get _texts => body.expand(
+    (b) => switch (b) {
+      DocPara() => [b.text],
+      DocEnds() => [b.left, b.right],
+      DocTable() => b.rows.expand((r) => r),
+      DocPageBreak() => const <String>[],
+    },
+  );
+
+  /// Every word of [query] must start some word of the title or keywords,
+  /// so "ration" does not find "declaration".
+  bool matches(String query) {
+    Iterable<String> words(String s) => s.split(RegExp(r'[\s\p{P}]+', unicode: true)).map(squash).where((w) => w.isNotEmpty);
+    final have = words('${title.hi} ${title.en} ${group.label.hi} ${group.label.en} $keywords').toList();
+    return words(query).every((q) => have.any((w) => w.startsWith(q)));
+  }
+
+  /// The page with [values] in its blanks; empty ones stay dotted. With no
+  /// [female], both words are printed, to strike one out by hand.
+  List<DocBlock> build(Map<String, String> values, {bool? female}) {
+    final empty = {for (final f in fields) f.key: f.whenEmpty ?? '.' * f.dots};
+    final child = values['child_relation'] ?? '';
+    final daughter = child.trim().isEmpty ? null : !const ['पुत्र', 'लड़का'].contains(child.trim());
+    String pick(Match m, bool? second) => second == null ? '${m[1]}/${m[2]}' : (second ? m[2]! : m[1]!);
+    String words(String t) => t
+        .replaceAllMapped(RegExp(r'\[([^|\]]*)\|([^\]]*)\]'), (m) => pick(m, female))
+        .replaceAllMapped(RegExp(r'<([^|>]*)\|([^>]*)>'), (m) => pick(m, daughter));
+    // Typed values go in last, so nothing in them is taken for a mark.
+    String fill(String t) => words(t).replaceAllMapped(RegExp(r'\{(\w+)\}'), (m) {
+      final v = (values[m[1]!] ?? '').trim();
+      return v.isEmpty ? words(empty[m[1]!]!) : v;
+    });
+    return [
+      for (final b in body)
+        switch (b) {
+          DocPara() => DocPara(fill(b.text), bold: b.bold, center: b.center, right: b.right, size: b.size, spaceAfter: b.spaceAfter),
+          DocEnds() => DocEnds(fill(b.left), fill(b.right), half: b.half),
+          DocTable() => DocTable([for (final r in b.rows) r.map(fill).toList()], widths: b.widths, headerRows: b.headerRows),
+          DocPageBreak() => b,
+        },
+    ];
+  }
+
+  /// The empty form, to print or to fill in Word.
+  List<DocBlock> get blank => build(const {});
 
   /// The blanks from several readings of one photo: each comes from the
   /// first reading that has it.
-  Map<String, String> extractAll(List<String> readings) => {
-    for (final r in readings.reversed) ...extract(r),
-  };
+  Map<String, String> extractAll(List<String> readings) => {for (final r in readings.reversed) ...?extract?.call(r)};
 
   /// Share of [marks] found in [text], 0 to 1.
   double score(String text) {
+    if (marks.isEmpty) return 0;
     final t = squash(text);
     final hit = marks.where((alts) => alts.any((a) => t.contains(squash(a)))).length;
     return hit / marks.length;
@@ -86,14 +210,16 @@ String? between(String text, String after, List<String> before, {int maxLength =
   return v;
 }
 
-/// Everything the app knows. Add new formats here.
-final docFormats = <DocFormat>[pmaygAffidavit];
+/// Everything the app knows. New ones go in affidavits.dart.
+final docFormats = <DocFormat>[pmaygAffidavit, ...affidavits];
 
 /// Rajasthan: affidavit for a house under Pradhan Mantri Awas Yojana
 /// (Gramin), saying the family meets none of the ten exclusion rules.
 final pmaygAffidavit = DocFormat(
   id: 'pmayg-affidavit',
-  title: const Txt('शपथ पत्र: प्रधानमंत्री आवास योजना (ग्रामीण)', 'Affidavit: PM Awas Yojana (Gramin)'),
+  group: FormatGroup.housing,
+  title: const Txt('प्रधानमंत्री आवास योजना (ग्रामीण)', 'PM Awas Yojana (Gramin)'),
+  keywords: 'pmay awas aawas makan ghar house मकान',
   marks: const [
     ['शपथ पत्र', 'शपथपत्र', 'शपथ पूर्वक'],
     ['प्रधानमंत्री आवास', 'प्रधान मंत्री आवास'],
@@ -105,9 +231,9 @@ final pmaygAffidavit = DocFormat(
     ['मछली नाव', 'मेकेनाईज्ड', 'मैकेनाइज्ड', 'कृषि उपकरण'],
   ],
   fields: const [
-    FormatField('name', Txt('आवेदक का नाम', "Applicant's name")),
-    FormatField('relation', Txt('संबंध', 'Relation'), hint: 'पत्नी / पुत्र / पुत्री'),
-    FormatField('relative', Txt('पति / पिता का नाम', "Husband's / father's name")),
+    FormatField('name', Txt('आवेदक का नाम', "Applicant's name"), dots: 36),
+    FormatField.relation(),
+    FormatField('relative', Txt('पति / पिता का नाम', "Husband's / father's name"), dots: 36),
     FormatField('caste', Txt('जाति', 'Caste')),
     FormatField('village', Txt('गाँव (निवासी)', 'Village')),
     FormatField('samiti', Txt('पंचायत समिति', 'Panchayat samiti')),
@@ -118,7 +244,7 @@ final pmaygAffidavit = DocFormat(
   ],
   nameLines: (RegExp('जाति.*निवासी'), RegExp('जिला')),
   extract: _pmaygExtract,
-  build: _pmaygBuild,
+  body: _pmaygBody,
 );
 
 /// "Son of" and the like, as printed.
@@ -195,56 +321,46 @@ const pmaygCriteria = [
 
 /// The wording is sworn to, so it follows the printed affidavit word for
 /// word; only spelling slips and the verbs for a man or woman differ.
-List<DocBlock> _pmaygBuild(Map<String, String> v, {required bool female}) {
-  String f(String key) {
-    final s = (v[key] ?? '').trim();
-    return s.isEmpty ? '..................' : s;
-  }
-
-  final karti = female ? 'करती' : 'करता';
-  final hounga = female ? 'होऊँगी' : 'होऊँगा';
-  final relation = (v['relation'] ?? '').trim().isNotEmpty ? v['relation']!.trim() : (female ? 'पत्नी' : 'पुत्र');
-  return [
-    const DocPara('शपथ पत्र', bold: true, center: true, size: 16, spaceAfter: 10),
-    DocPara(
-      'मैं ${f('name')} $relation ${f('relative')} जाति ${f('caste')} निवासी ${f('village')} पंचायत समिति ${f('samiti')} '
-      'तहसील ${f('tehsil')} जिला ${f('district')} (राज.) का शपथपूर्वक बयान $karti हूँ कि',
-      spaceAfter: 6,
-    ),
-    DocPara(
-      '1. मैं शपथ पूर्वक बयान $karti हूँ कि पंचायत समिति ${f('samiti')} की प्रशासनिक स्वीकृति संख्या ${f('sanction')} '
-      'दिनांक ${f('date')} द्वारा मेरे नाम से प्रधानमंत्री आवास योजना ग्रामीण में आवास स्वीकृत हुआ है।',
-      spaceAfter: 6,
-    ),
-    DocPara(
-      '2. मैं शपथ पूर्वक बयान $karti हूँ कि उक्त स्वीकृत आवास हेतु मेरे द्वारा प्रस्तुत आवेदन पत्र में क्रम संख्या 10 के '
-      'बिन्दु संख्या 01 से 10 तक के बिन्दुओं में वर्णित निम्न सुविधाएँ मेरे पास उपलब्ध नहीं हैं :-',
-      spaceAfter: 6,
-    ),
-    DocTable(
-      [
-        ['क्र.स.', 'मापदण्ड', 'विशेष विवरण'],
-        for (final (i, c) in pmaygCriteria.indexed) [(i + 1).toString().padLeft(2, '0'), c, 'नहीं है।'],
-      ],
-      widths: const [0.1, 0.68, 0.22],
-    ),
-    const DocPara('', spaceAfter: 4),
-    DocPara(
-      '3. मैं शपथ पूर्वक बयान $karti हूँ कि उपरोक्त क्रम संख्या 02 के बिन्दु संख्या 01 से 10 तक के संबंध में कोई जानकारी '
-      'छिपाने के कारण उक्त प्रधानमंत्री आवास योजना ग्रामीण में स्वीकृत आवास निरस्त करने का अधिकार यथास्थिति ग्राम पंचायत / '
-      'पंचायत समिति / जिला परिषद / राज्य सरकार / न्यायालय के पास सुरक्षित रहेगा तथा निरस्तीकरण के संबंध में मैं किसी भी '
-      'क्षतिपूर्ति का दावेदार नहीं $hounga एवं तथ्य छिपाकर लाभ प्राप्त करने के दोषी पाये जाने पर राज्य सरकार से प्राप्त '
-      'अनुदान राशि दण्डनीय ब्याज के मुझे प्रार्थी से वसूली योग्य होगी।',
-      spaceAfter: 6,
-    ),
-    const DocPara(
-      '4. यह कि मैंने शपथ पत्र की मद संख्या 01 से 03 को अपने जाती इल्म व यकीन से सही सही बिना किसी नशे पते के '
-      'होश हवास में सत्य लिखवाया है। ईश्वर मेरी मदद करें।',
-      spaceAfter: 36,
-    ),
-    const DocEnds('हस्ताक्षर साक्षी', 'हस्ताक्षर / अंगूठा निशानी आवेदक'),
-  ];
-}
+final _pmaygBody = <DocBlock>[
+  const DocPara('शपथ पत्र', bold: true, center: true, size: 16, spaceAfter: 10),
+  DocPara(
+    'मैं {name} {relation} {relative} जाति {caste} निवासी {village} पंचायत समिति {samiti} '
+    'तहसील {tehsil} जिला {district} (राज.) का शपथपूर्वक बयान [करता|करती] हूँ कि',
+    spaceAfter: 6,
+  ),
+  DocPara(
+    '1. मैं शपथ पूर्वक बयान [करता|करती] हूँ कि पंचायत समिति {samiti} की प्रशासनिक स्वीकृति संख्या {sanction} '
+    'दिनांक {date} द्वारा मेरे नाम से प्रधानमंत्री आवास योजना ग्रामीण में आवास स्वीकृत हुआ है।',
+    spaceAfter: 6,
+  ),
+  DocPara(
+    '2. मैं शपथ पूर्वक बयान [करता|करती] हूँ कि उक्त स्वीकृत आवास हेतु मेरे द्वारा प्रस्तुत आवेदन पत्र में क्रम संख्या 10 के '
+    'बिन्दु संख्या 01 से 10 तक के बिन्दुओं में वर्णित निम्न सुविधाएँ मेरे पास उपलब्ध नहीं हैं :-',
+    spaceAfter: 6,
+  ),
+  DocTable(
+    [
+      ['क्र.स.', 'मापदण्ड', 'विशेष विवरण'],
+      for (final (i, c) in pmaygCriteria.indexed) [(i + 1).toString().padLeft(2, '0'), c, 'नहीं है।'],
+    ],
+    widths: const [0.1, 0.68, 0.22],
+  ),
+  const DocPara('', spaceAfter: 4),
+  DocPara(
+    '3. मैं शपथ पूर्वक बयान [करता|करती] हूँ कि उपरोक्त क्रम संख्या 02 के बिन्दु संख्या 01 से 10 तक के संबंध में कोई जानकारी '
+    'छिपाने के कारण उक्त प्रधानमंत्री आवास योजना ग्रामीण में स्वीकृत आवास निरस्त करने का अधिकार यथास्थिति ग्राम पंचायत / '
+    'पंचायत समिति / जिला परिषद / राज्य सरकार / न्यायालय के पास सुरक्षित रहेगा तथा निरस्तीकरण के संबंध में मैं किसी भी '
+    'क्षतिपूर्ति का दावेदार नहीं [होऊँगा|होऊँगी] एवं तथ्य छिपाकर लाभ प्राप्त करने के दोषी पाये जाने पर राज्य सरकार से प्राप्त '
+    'अनुदान राशि दण्डनीय ब्याज के मुझे प्रार्थी से वसूली योग्य होगी।',
+    spaceAfter: 6,
+  ),
+  const DocPara(
+    '4. यह कि मैंने शपथ पत्र की मद संख्या 01 से 03 को अपने जाती इल्म व यकीन से सही सही बिना किसी नशे पते के '
+    'होश हवास में सत्य लिखवाया है। ईश्वर मेरी मदद करें।',
+    spaceAfter: 36,
+  ),
+  const DocEnds('हस्ताक्षर साक्षी', 'हस्ताक्षर / अंगूठा निशानी आवेदक'),
+];
 
 /// Any photo that matches no format: its text as paragraphs. Rows of
 /// side-by-side pieces (joined by wide gaps in [text]) become a table.

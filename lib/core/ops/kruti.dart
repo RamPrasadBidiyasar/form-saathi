@@ -229,6 +229,19 @@ bool _isDependent(String ch) {
   return (c >= 0x093E && c <= 0x094C) || c == 0x0901 || c == 0x0902 || c == 0x0903 || c == 0x0962 || c == 0x0963 || c == 0x093C;
 }
 
+/// Words that end in a visarga: अतः, पुनः, प्रातः, स्वतः, क्रमशः and so on.
+final _endsInVisarga = RegExp(r'(^|[^\u0900-\u097F])(अत|पुन|प्रात|स्वत|मूलत|पूर्णत|अंशत|अन्तत|अंतत|विशेषत|सामान्यत|मुख्यत|सम्भवत|संभवत|क्रमश|शब्दश|अक्षरश)$');
+
+/// Kruti Dev has one key, %, for the colon and for the visarga (ः). It is a
+/// visarga inside a word (दुःख) and at the end of a few words, else a colon.
+String _dots(List<String> before, String input, int at) {
+  final next = at + 1 < input.length ? _k2u[input[at + 1]] ?? '' : '';
+  final last = before.isEmpty ? '' : before.last;
+  final afterLetter = _isConsonant(last) || _isDependent(last);
+  if (afterLetter && next.isNotEmpty && _isConsonant(next[0])) return 'ः';
+  return _endsInVisarga.hasMatch(before.join().replaceAll(_mReph, '')) ? 'ः' : ':';
+}
+
 /// Converts Kruti Dev 010 text (as typed with that font) to Unicode.
 String krutiToUnicode(String input) {
   // 1. Greedy longest match.
@@ -248,7 +261,7 @@ String krutiToUnicode(String input) {
       }
     }
     if (!matched) {
-      out.add(input[i]);
+      out.add(input[i] == '%' ? _dots(out, input, i) : input[i]);
       i++;
     }
   }
@@ -321,6 +334,8 @@ final Map<String, String> _u2k = () {
     if (!v.contains(_mI) && !v.contains(_mIAn) && !v.contains(_mReph)) put(v, k);
   });
   _other.forEach((k, v) => put(v, k));
+  put(':', '%');
+  put('ः', '%');
   return m;
 }();
 

@@ -76,9 +76,12 @@ class DocTable extends DocBlock {
 
 /// One line with text at both ends, such as the two places to sign.
 class DocEnds extends DocBlock {
-  const DocEnds(this.left, this.right);
+  const DocEnds(this.left, this.right, {this.half = false});
   final String left;
   final String right;
+
+  /// Start [right] at the middle of the page, for two columns of blanks.
+  final bool half;
 }
 
 class DocPageBreak extends DocBlock {
@@ -111,7 +114,7 @@ Uint8List buildRichDocx(List<DocBlock> blocks) {
         body.write('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
       case DocEnds():
         body.write(
-          '<w:p><w:pPr><w:tabs><w:tab w:val="right" w:pos="$textWidth"/></w:tabs></w:pPr>'
+          '<w:p><w:pPr><w:tabs><w:tab w:val="${b.half ? 'left' : 'right'}" w:pos="${b.half ? textWidth ~/ 2 : textWidth}"/></w:tabs></w:pPr>'
           '${run(b.left, size: 11)}<w:r><w:tab/></w:r>${run(b.right, size: 11)}</w:p>',
         );
       case DocTable():
@@ -122,7 +125,7 @@ Uint8List buildRichDocx(List<DocBlock> blocks) {
             '<w:bottom w:val="single" w:sz="6" w:color="000000"/><w:right w:val="single" w:sz="6" w:color="000000"/>'
             '<w:insideH w:val="single" w:sz="6" w:color="000000"/><w:insideV w:val="single" w:sz="6" w:color="000000"/>';
         body.write(
-          '<w:tbl><w:tblPr><w:tblW w:w="$textWidth" w:type="dxa"/><w:tblBorders>$border</w:tblBorders>'
+          '<w:tbl><w:tblPr><w:tblW w:w="$textWidth" w:type="dxa"/><w:tblBorders>$border</w:tblBorders><w:tblLayout w:type="fixed"/>'
           '<w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>',
         );
         for (final w in widths) {
@@ -130,7 +133,8 @@ Uint8List buildRichDocx(List<DocBlock> blocks) {
         }
         body.write('</w:tblGrid>');
         for (final (ri, r) in b.rows.indexed) {
-          body.write('<w:tr>');
+          // Empty rows are for writing by hand, so they get more height.
+          body.write(r.every((c) => c.isEmpty) ? '<w:tr><w:trPr><w:trHeight w:val="440" w:hRule="atLeast"/></w:trPr>' : '<w:tr>');
           for (var ci = 0; ci < cols; ci++) {
             final text = ci < r.length ? r[ci] : '';
             body.write(

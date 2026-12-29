@@ -103,13 +103,14 @@ void main() {
     expect(inSheet('फ़ोटो और साइन'), findsNothing);
   });
 
-  testWidgets('a Word file can only go to the computer, and lands in its send list', (t) async {
+  testWidgets('a Word file can be read here, or go to the computer and land in its send list', (t) async {
     final c = await openApp(t);
     await shareWhileRunning(t, [
       sharedCopy('marksheet.docx', [1, 2, 3]),
     ]);
     final sheet = find.byType(BottomSheet);
-    expect(find.descendant(of: sheet, matching: find.byType(ListTile)), findsOneWidget);
+    final titles = t.widgetList<ListTile>(find.descendant(of: sheet, matching: find.byType(ListTile))).map((w) => (w.title! as Text).data);
+    expect(titles, ['फ़ाइल देखें', 'फ़ोन और कंप्यूटर']);
     await t.tap(find.descendant(of: sheet, matching: find.text('फ़ोन और कंप्यूटर')));
     await settle(t);
     final shared = c.read(transferProvider).shared;

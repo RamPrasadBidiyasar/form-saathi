@@ -103,7 +103,7 @@ class _Sidebar extends StatelessWidget {
             onTap: () => context.go(path),
             child: AnimatedContainer(
               duration: Motion.of(context, Motion.fast),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(color: selected ? c.blue : Colors.transparent, borderRadius: Radii.sm),
               child: Row(
                 children: [
