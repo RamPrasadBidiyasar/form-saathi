@@ -9,9 +9,12 @@ import 'package:path/path.dart' as p;
 
 /// One line of text found in a photo, with where it sits.
 class OcrLine {
-  const OcrLine(this.text, this.box);
+  const OcrLine(this.text, this.box, {this.angle});
   final String text;
   final Rect box;
+
+  /// Degrees the line is turned clockwise, if the reader can tell.
+  final double? angle;
 }
 
 /// Reads text out of a photo. Android uses Google's on-device reader with
@@ -35,13 +38,21 @@ class MlKitOcr implements OcrEngine {
       final found = await r.processImage(InputImage.fromFilePath(path));
       return [
         for (final b in found.blocks)
-          for (final l in b.lines) OcrLine(l.text, l.boundingBox),
+          for (final l in b.lines) OcrLine(bengaliToHindi(l.text), l.boundingBox, angle: l.angle),
       ];
     } finally {
       await r.close();
     }
   }
 }
+
+/// The Hindi reader sometimes puts a look-alike Bengali letter or digit in
+/// a Hindi word. Both scripts keep the same order in Unicode, so each
+/// letter has its Hindi twin; digits become ordinary ones.
+String bengaliToHindi(String s) => s.replaceAllMapped(RegExp(r'[\u0981-\u09CD\u09DC-\u09E3\u09E6-\u09EF]'), (m) {
+  final c = m[0]!.codeUnitAt(0);
+  return String.fromCharCode(c >= 0x09E6 ? c - 0x09E6 + 0x30 : c - 0x80);
+});
 
 /// Letters that count as "real text": Devanagari and Latin.
 final _letter = RegExp(r'[\u0900-\u097Fa-zA-Z]');
@@ -50,23 +61,32 @@ final _letter = RegExp(r'[\u0900-\u097Fa-zA-Z]');
 /// scattered marks, an upright one as many letters.
 int textScore(List<OcrLine> lines) => lines.fold(0, (n, l) => n + _letter.allMatches(l.text).length);
 
-/// Readies a photo for reading: upright from EXIF, at most 2400 px on the
-/// long side, grey with stretched contrast so coloured stamp paper and
-/// faint print read better. Writes [turns] quarter-turn copies too.
-Future<List<String>> prepareForOcr(String path, Directory work, {List<int> turns = const [0, 1, 3]}) async {
-  final bytes = await File(path).readAsBytes();
-  final out = await compute(_prepare, (bytes, turns));
-  final paths = <String>[];
-  for (final (i, b) in out.indexed) {
-    final f = File(p.join(work.path, 'ocr_${DateTime.now().microsecondsSinceEpoch}_$i.jpg'));
-    await f.writeAsBytes(b);
-    paths.add(f.path);
+/// Which way the text runs: how many clockwise quarter turns the page has
+/// been given (0 is upright). Longer lines count for more. Null when there
+/// is no text to go by, or the reader gave no angles.
+int? pageTurn(List<OcrLine> lines) {
+  final votes = [0, 0, 0, 0];
+  for (final l in lines) {
+    final a = l.angle;
+    if (a != null) votes[(a / 90).round() % 4] += _letter.allMatches(l.text).length;
   }
-  return paths;
+  final most = votes.reduce(math.max);
+  return most == 0 ? null : votes.indexOf(most);
 }
 
-List<Uint8List> _prepare((Uint8List, List<int>) a) {
-  final (bytes, turns) = a;
+/// A photo read the right way up.
+class OcrPage {
+  const OcrPage(this.lines, this.image);
+  final List<OcrLine> lines;
+
+  /// The upright grey copy (JPEG) that [lines] were read from.
+  final Uint8List image;
+}
+
+/// Readies a photo for reading: upright from EXIF, at most 2400 px on the
+/// long side, grey with stretched contrast so coloured stamp paper and
+/// faint print read better.
+Uint8List _prepare(Uint8List bytes) {
   var im = img.decodeImage(bytes);
   if (im == null) throw const FormatException('not an image');
   im = img.bakeOrientation(im);
@@ -78,32 +98,84 @@ List<Uint8List> _prepare((Uint8List, List<int>) a) {
   }
   im = img.grayscale(im);
   im = img.normalize(im, min: 0, max: 255);
-  return [for (final t in turns) img.encodeJpg(t == 0 ? im : img.copyRotate(im, angle: 90 * t), quality: 92)];
+  return img.encodeJpg(im, quality: 92);
 }
 
-/// Reads [path] the right way up: tries the photo as it is and turned a
-/// quarter each way, and keeps whichever reading has the most text.
-Future<List<OcrLine>> readUpright(OcrEngine engine, String path, Directory work) async {
-  final copies = await prepareForOcr(path, work);
-  List<OcrLine> best = const [];
-  var bestScore = -1;
+Uint8List _rotate((Uint8List, int) a) => img.encodeJpg(img.copyRotate(img.decodeJpg(a.$1)!, angle: 90 * a.$2), quality: 92);
+
+Future<List<OcrLine>> _readBytes(OcrEngine engine, Uint8List jpg, Directory work) async {
+  final f = File(p.join(work.path, 'ocr_${DateTime.now().microsecondsSinceEpoch}.jpg'));
+  await f.writeAsBytes(jpg);
   try {
-    for (final c in copies) {
-      final lines = await engine.read(c);
-      final s = textScore(lines);
-      if (s > bestScore) {
-        best = lines;
-        bestScore = s;
-      }
-      // An upright page reads clearly the first time: no need to turn it.
-      if (c == copies.first && s > 400) break;
-    }
+    return await engine.read(f.path);
   } finally {
-    for (final c in copies) {
-      File(c).delete().ignore();
-    }
+    f.delete().ignore();
+  }
+}
+
+/// Reads [path] the right way up. The reader also understands sideways and
+/// upside-down text, but then its boxes are turned too and the lines cannot
+/// be put in order, so a turned page is straightened and read again.
+Future<OcrPage> readUpright(OcrEngine engine, String path, Directory work) async {
+  final image = await compute(_prepare, await File(path).readAsBytes());
+  final first = OcrPage(await _readBytes(engine, image, work), image);
+  final turn = pageTurn(first.lines);
+  if (turn == 0) return first;
+
+  Future<OcrPage> turned(int quarters) async {
+    final t = await compute(_rotate, (image, quarters));
+    return OcrPage(await _readBytes(engine, t, work), t);
+  }
+
+  if (turn != null) return turned(4 - turn);
+  // No angle to go by: keep whichever way finds the most text.
+  var best = first;
+  for (final q in const [1, 3]) {
+    final page = await turned(q);
+    if (textScore(page.lines) > textScore(best.lines)) best = page;
   }
   return best;
+}
+
+/// The part of a page that holds the names, read again on its own.
+class NameLines {
+  const NameLines(this.image, this.texts);
+
+  /// The lines as they are in the photo (JPEG), to check the names against.
+  final Uint8List image;
+
+  /// Fresh readings, the most trusted first.
+  final List<String> texts;
+}
+
+/// Finds the lines from [from] to [to] and reads them again with only the
+/// darkest ink kept: names are typed in bold black, often over the grey
+/// print of stamp paper. Null when [from] is not on the page.
+Future<NameLines?> readNameLines(OcrEngine engine, OcrPage page, RegExp from, RegExp to, Directory work) async {
+  final start = page.lines.where((l) => from.hasMatch(l.text)).firstOrNull;
+  if (start == null) return null;
+  final h = start.box.height;
+  final end = page.lines.where((l) => to.hasMatch(l.text) && l.box.top >= start.box.top && l.box.top < start.box.bottom + h * 3).firstOrNull;
+  final (shown, dark) = await compute(_cropNames, (page.image, start.box.top - h * 0.6, (end ?? start).box.bottom + h * 0.4));
+  return NameLines(shown, [for (final d in dark) linesToText(await _readBytes(engine, d, work))]);
+}
+
+(Uint8List, List<Uint8List>) _cropNames((Uint8List, double, double) a) {
+  final im = img.decodeJpg(a.$1)!;
+  final top = a.$2.floor().clamp(0, im.height - 1);
+  final band = img.copyCrop(im, x: 0, y: top, width: im.width, height: a.$3.ceil().clamp(top + 1, im.height) - top);
+  // Darkest ink only, then a gentler cut for paler print.
+  return (img.encodeJpg(band, quality: 90), [for (final (lo, hi) in const [(20, 80), (0, 120)]) img.encodeJpg(_levels(band, lo, hi), quality: 95)]);
+}
+
+/// Everything darker than [lo] turns black and lighter than [hi] white.
+img.Image _levels(img.Image src, int lo, int hi) {
+  final out = src.clone();
+  for (final px in out) {
+    final v = ((px.r - lo) * 255 / (hi - lo)).round().clamp(0, 255);
+    px.setRgb(v, v, v);
+  }
+  return out;
 }
 
 /// Puts lines in reading order and joins them into text: lines that sit

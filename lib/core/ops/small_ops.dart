@@ -66,18 +66,19 @@ class DocPara extends DocBlock {
 }
 
 class DocTable extends DocBlock {
-  const DocTable(this.rows, {this.widths, this.headerRows = 1, this.borders = true, this.alignLastRight = false});
+  const DocTable(this.rows, {this.widths, this.headerRows = 1});
   final List<List<String>> rows;
-
-  /// Lines around and between cells. Off for a signature row.
-  final bool borders;
-
-  /// Right-align the last column (the applicant signs on the right).
-  final bool alignLastRight;
 
   /// Column widths as fractions of the text width.
   final List<double>? widths;
   final int headerRows;
+}
+
+/// One line with text at both ends, such as the two places to sign.
+class DocEnds extends DocBlock {
+  const DocEnds(this.left, this.right);
+  final String left;
+  final String right;
 }
 
 class DocPageBreak extends DocBlock {
@@ -108,6 +109,11 @@ Uint8List buildRichDocx(List<DocBlock> blocks) {
         body.write(para(b));
       case DocPageBreak():
         body.write('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
+      case DocEnds():
+        body.write(
+          '<w:p><w:pPr><w:tabs><w:tab w:val="right" w:pos="$textWidth"/></w:tabs></w:pPr>'
+          '${run(b.left, size: 11)}<w:r><w:tab/></w:r>${run(b.right, size: 11)}</w:p>',
+        );
       case DocTable():
         final cols = b.rows.fold<int>(0, (m, r) => r.length > m ? r.length : m);
         final widths = [for (var i = 0; i < cols; i++) ((b.widths != null && i < b.widths!.length ? b.widths![i] : 1 / cols) * textWidth).round()];
@@ -116,7 +122,7 @@ Uint8List buildRichDocx(List<DocBlock> blocks) {
             '<w:bottom w:val="single" w:sz="6" w:color="000000"/><w:right w:val="single" w:sz="6" w:color="000000"/>'
             '<w:insideH w:val="single" w:sz="6" w:color="000000"/><w:insideV w:val="single" w:sz="6" w:color="000000"/>';
         body.write(
-          '<w:tbl><w:tblPr><w:tblW w:w="$textWidth" w:type="dxa"/><w:tblBorders>${b.borders ? border : ''}</w:tblBorders>'
+          '<w:tbl><w:tblPr><w:tblW w:w="$textWidth" w:type="dxa"/><w:tblBorders>$border</w:tblBorders>'
           '<w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>',
         );
         for (final w in widths) {
@@ -129,7 +135,7 @@ Uint8List buildRichDocx(List<DocBlock> blocks) {
             final text = ci < r.length ? r[ci] : '';
             body.write(
               '<w:tc><w:tcPr><w:tcW w:w="${widths[ci]}" w:type="dxa"/></w:tcPr>'
-              '${para(DocPara(text, bold: ri < b.headerRows, size: 11, right: b.alignLastRight && ci == cols - 1 && cols > 1))}</w:tc>',
+              '${para(DocPara(text, bold: ri < b.headerRows, size: 11))}</w:tc>',
             );
           }
           body.write('</w:tr>');

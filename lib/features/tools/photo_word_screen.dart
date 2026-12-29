@@ -38,6 +38,7 @@ class _PhotoWordScreenState extends ConsumerState<PhotoWordScreen> with PendingF
   DocFormat? _format;
   bool _useFormat = true;
   bool _female = true;
+  Uint8List? _nameLines; // that part of the photo, to check the names against
   final _fields = <String, TextEditingController>{};
 
   @override
@@ -72,18 +73,20 @@ class _PhotoWordScreenState extends ConsumerState<PhotoWordScreen> with PendingF
     });
     try {
       final work = await Directory.systemTemp.createTemp('fs_ocr');
-      final lines = await readUpright(engine, path, work);
-      work.delete(recursive: true).ignore();
-      final text = linesToText(lines);
-      if (!mounted) return;
+      final page = await readUpright(engine, path, work);
+      final text = linesToText(page.lines);
       final f = matchFormat(text);
+      final names = f == null ? null : await readNameLines(engine, page, f.nameLines.$1, f.nameLines.$2, work);
+      work.delete(recursive: true).ignore();
+      if (!mounted) return;
       setState(() {
         _text.text = text;
         _read = true;
         _busy = false;
         _format = null;
+        _nameLines = names?.image;
         if (f != null) {
-          final v = f.extract(text);
+          final v = f.extractAll([...?names?.texts, text]);
           final rel = v['relation'] ?? '';
           _openFormat(f, v, female: text.contains('करती') || rel == 'पत्नी' || rel == 'पुत्री' || rel == 'विधवा');
         }
@@ -112,6 +115,7 @@ class _PhotoWordScreenState extends ConsumerState<PhotoWordScreen> with PendingF
   void _reset() => setState(() {
     _read = false;
     _format = null;
+    _nameLines = null;
     _text.clear();
     _saved = false;
   });
@@ -297,6 +301,21 @@ class _PhotoWordScreenState extends ConsumerState<PhotoWordScreen> with PendingF
       onSelectionChanged: (s) => setState(() => _female = s.first),
     ),
     const SizedBox(height: Space.m),
+    if (_nameLines != null) ...[
+      Text(
+        context.tr('नाम और जगह फ़ोटो से मिलाएँ। पढ़ने में मात्रा छूट सकती है।', 'Check names and places against the photo. A vowel sign can be missed.'),
+        style: context.text.labelMedium,
+      ),
+      const SizedBox(height: Space.xs),
+      ClipRRect(
+        borderRadius: Radii.md,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Image.memory(_nameLines!, height: 96, semanticLabel: context.tr('फ़ोटो में नाम वाली लाइन', 'The line with the names in the photo')),
+        ),
+      ),
+      const SizedBox(height: Space.l),
+    ],
     for (final field in f.fields)
       Padding(
         padding: const EdgeInsets.only(bottom: Space.m),

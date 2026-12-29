@@ -81,7 +81,8 @@ void main() {
       expect(xml, contains('बयान करती हूँ'));
       expect(xml, isNot(contains('करता हूँ')));
       expect(xml, contains('किसान क्रेडिट कार्ड'), reason: 'typed text, not the reading with its slip');
-      expect('<w:tr>'.allMatches(xml).length, 11 + 1, reason: 'header, 10 rows, and the signature row');
+      expect('<w:tr>'.allMatches(xml).length, 11, reason: 'header and 10 rows');
+      expect(xml, contains('<w:tab w:val="right"'), reason: 'the applicant signs on the right');
       expect('नहीं है।'.allMatches(xml).length, 10);
       expect(xml, contains('हस्ताक्षर / अंगूठा निशानी आवेदक'));
     });
@@ -90,7 +91,7 @@ void main() {
       final xml = docXml(buildRichDocx(pmaygAffidavit.build({'name': 'रमेश', 'relation': 'पुत्र'}, female: false)));
       expect(xml, contains('मैं रमेश पुत्र ..................'));
       expect(xml, contains('बयान करता हूँ'));
-      expect(xml, contains('जिम्मेदार रहूँगा'));
+      expect(xml, contains('दावेदार नहीं होऊँगा'));
       expect(xml, isNot(contains('करती')));
     });
   });
@@ -125,10 +126,94 @@ void main() {
         linesOf(affidavitReading),
         [const OcrLine('घ', Rect.fromLTWH(0, 0, 5, 40))],
       ]);
-      final lines = await readUpright(fake, photo.path, dir);
+      final page = await readUpright(fake, photo.path, dir);
       expect(fake.calls, 3);
-      expect(lines.first.text, 'शपथ पत्र');
+      expect(page.lines.first.text, 'शपथ पत्र');
       expect(dir.listSync().where((f) => f.uri.pathSegments.last.startsWith('ocr_')), isEmpty, reason: 'turned copies are cleaned up');
+    });
+  });
+
+  group('turned photos', () {
+    // The phone's reader reads sideways text well but reports it turned.
+    for (final (name, angle) in [('left', 88.8), ('right', -90.7), ('upside down', 178.9)]) {
+      test('a page lying $name is straightened and read again, even when it read well', () async {
+        final dir = await Directory.systemTemp.createTemp('fs_ocr_turn');
+        addTearDown(() => dir.delete(recursive: true));
+        final photo = File('${dir.path}/page.jpg')..writeAsBytesSync(img.encodeJpg(img.Image(width: 40, height: 30)));
+        final fake = FakeOcr([
+          [for (final l in linesOf(affidavitReading)) OcrLine(l.text, Rect.fromLTWH(l.box.top, 0, 20, 600), angle: angle)],
+          linesOf(affidavitReading),
+        ]);
+        final page = await readUpright(fake, photo.path, dir);
+        expect(fake.calls, 2);
+        expect(linesToText(page.lines), startsWith('शपथ पत्र\nमैं गीता'));
+        final size = img.decodeJpg(page.image)!;
+        expect((size.width, size.height), angle > 170 ? (40, 30) : (30, 40));
+      });
+    }
+
+    test('an upright page is read once', () async {
+      final dir = await Directory.systemTemp.createTemp('fs_ocr_up');
+      addTearDown(() => dir.delete(recursive: true));
+      final photo = File('${dir.path}/page.jpg')..writeAsBytesSync(img.encodeJpg(img.Image(width: 40, height: 30)));
+      final fake = FakeOcr([
+        [const OcrLine('छोटा नोट', Rect.fromLTWH(0, 0, 50, 10), angle: -1.2)],
+      ]);
+      await readUpright(fake, photo.path, dir);
+      expect(fake.calls, 1);
+    });
+  });
+
+  group('real readings of a stamp-paper affidavit', () {
+    // As read on Android: "RAJASTHAN" is printed over the start of the line.
+    const page = 'शपथ पत्र    CF 123456\n'
+        'राजस्थन्न गौता वरमा पलि मोहन लाल जाति माली निवासी रामपूरा पंचायत समिति फुलेरा\n'
+        'षतिहसील फुलेरा जिला खैरथल-तिजारा (राज.) का शपथपूर्वक बयान करती हूँ कि\n'
+        '4. यह कि मैने शपथ पत्र की मद संख्या 01 से 03 को अपने जाति इल्म व यकिन से';
+    const darkInk = '২ज मैं गीत वर्मा पत्नि मोहन लाल जाति माली निवासी रामपूरा पंचायत समिति फुलेरा\n'
+        'तहसील फुलेरा जिला खैरथल- तिजारा (राज ) का शपथपूर्वक बयान करती हूँ कि';
+
+    test('the darkest-ink reading wins, and every blank is filled', () {
+      expect(pmaygAffidavit.extractAll([darkInk, '', page]), {
+        'name': 'गीत वर्मा',
+        'relation': 'पत्नी',
+        'relative': 'मोहन लाल',
+        'caste': 'माली',
+        'village': 'रामपूरा',
+        'samiti': 'फुलेरा',
+        'tehsil': 'फुलेरा',
+        'district': 'खैरथल-तिजारा',
+      });
+    });
+
+    test('the plain reading alone still fills every blank', () {
+      final v = pmaygAffidavit.extract(page);
+      expect(v['name'], 'गौता वरमा');
+      expect(v['relation'], 'पत्नी');
+      expect(v['relative'], 'मोहन लाल');
+      expect(v['samiti'], 'फुलेरा');
+      expect(v['tehsil'], 'फुलेरा');
+    });
+
+    test('Bengali look-alikes in a reading become Hindi letters and plain digits', () {
+      expect(bengaliToHindi('ज\u09BEलोर ০৪ Reg. 12345'), 'जालोर 04 Reg. 12345');
+    });
+
+    test('garbled forms of "wife" are understood; a surname is not one', () {
+      for (final w in ['पत्नि', 'पत्ने', 'पलि', 'पाले', 'पतिनि', 'पल्नि', 'पति']) {
+        final v = pmaygAffidavit.extract('शपथ पत्र मैं गीता देवी $w राम लाल जाति माली निवासी');
+        expect((v['name'], v['relation'], v['relative']), ('गीता देवी', 'पत्नी', 'राम लाल'), reason: w);
+      }
+      final v = pmaygAffidavit.extract('मैं रमेश पाल पुत्र श्याम पाल जाति गडरिया निवासी');
+      expect((v['name'], v['relation'], v['relative']), ('रमेश पाल', 'पुत्र', 'श्याम पाल'));
+    });
+
+    test('the sworn points keep the printed meaning', () {
+      final xml = docXml(buildRichDocx(pmaygAffidavit.build(const {}, female: true)));
+      expect(xml, contains('राज्य सरकार से प्राप्त अनुदान राशि दण्डनीय ब्याज के मुझे प्रार्थी से वसूली योग्य होगी।'));
+      expect(xml, contains('दावेदार नहीं होऊँगी'));
+      expect(xml, contains('बिना किसी नशे पते के होश हवास में सत्य लिखवाया है।'));
+      expect(xml, isNot(contains('दण्डनीय कार्यवाही')));
     });
   });
 
@@ -156,7 +241,9 @@ void main() {
           child: FormSaathiApp(router: buildRouter(initial: '/tool/photo-word')),
         ),
       );
-      for (var i = 0; i < 40; i++) {
+      // Reading runs in the background: wait for its result, not a fixed time.
+      final ready = files.isEmpty ? find.text(pmaygAffidavit.title.hi) : find.text('Word बनाएँ');
+      for (var i = 0; i < 40 || (i < 1000 && ready.evaluate().isEmpty); i++) {
         await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
         await t.pump(const Duration(milliseconds: 50));
       }
@@ -167,7 +254,11 @@ void main() {
       await open(t, FakeOcr([linesOf(affidavitReading)]), files: [photo.path]);
       expect(find.textContaining('पहचाना गया'), findsOneWidget);
       expect(find.widgetWithText(TextField, 'गीता वर्मा'), findsOneWidget);
-      expect(find.widgetWithText(TextField, 'खैरथल-तिजारा'), findsOneWidget);
+      expect(find.textContaining('फ़ोटो से मिलाएँ'), findsOneWidget, reason: 'the name lines are shown to check against');
+      final district = find.widgetWithText(TextField, 'खैरथल-तिजारा');
+      await t.scrollUntilVisible(district, 150, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
+      expect(district, findsOneWidget);
+      await t.scrollUntilVisible(find.text('फ़ोटो का टेक्स्ट'), -150, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
       expect(find.text('Word बनाएँ'), findsOneWidget);
       await t.tap(find.text('फ़ोटो का टेक्स्ट'));
       await t.pump(const Duration(milliseconds: 300));

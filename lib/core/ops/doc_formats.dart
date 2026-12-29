@@ -13,7 +13,7 @@ class FormatField {
 /// exact wording and a real table instead of whatever the photo reader
 /// made of small print. Only the blanks come from the photo.
 class DocFormat {
-  const DocFormat({required this.id, required this.title, required this.marks, required this.fields, required this.extract, required this.build});
+  const DocFormat({required this.id, required this.title, required this.marks, required this.fields, required this.nameLines, required this.extract, required this.build});
   final String id;
   final Txt title;
 
@@ -22,9 +22,18 @@ class DocFormat {
   final List<List<String>> marks;
   final List<FormatField> fields;
 
+  /// The first and last printed line that hold the names and places.
+  final (RegExp, RegExp) nameLines;
+
   /// Fills what it can from the photo's text.
   final Map<String, String> Function(String text) extract;
   final List<DocBlock> Function(Map<String, String> v, {required bool female}) build;
+
+  /// The blanks from several readings of one photo: each comes from the
+  /// first reading that has it.
+  Map<String, String> extractAll(List<String> readings) => {
+    for (final r in readings.reversed) ...extract(r),
+  };
 
   /// Share of [marks] found in [text], 0 to 1.
   double score(String text) {
@@ -107,29 +116,67 @@ final pmaygAffidavit = DocFormat(
     FormatField('sanction', Txt('प्रशासनिक स्वीकृति संख्या (हो तो)', 'Sanction number (if any)')),
     FormatField('date', Txt('स्वीकृति दिनांक (हो तो)', 'Sanction date (if any)')),
   ],
+  nameLines: (RegExp('जाति.*निवासी'), RegExp('जिला')),
   extract: _pmaygExtract,
   build: _pmaygBuild,
 );
 
-const _relationWords = r'पत्नि|पत्नी|धर्मपत्नी|पुत्र|पुत्री|पति|विधवा';
+/// "Son of" and the like, as printed.
+final _relation = RegExp(r'^(?:पत्नि|पत्नी|धर्मपत्नी|पुत्र|पुत्री|पति|विधवा)$');
+
+/// "पत्नि" as the photo reader garbles it: पलि, पत्ने, पतिनि, पाले...
+final _wifeGarbled = RegExp(r'^प[ाौ]?[तल][तलन्]*[िीे][तलन्िीे]*$');
+
+/// "तहसील", also with bits of a stamp read into its front.
+const _tehsil = r'\S*ति?हसील';
 
 Map<String, String> _pmaygExtract(String text) {
-  final t = text.replaceAll('\u093C', '');
+  final t = text.replaceAll('\u093C', '').replaceAll(RegExp(r'\s+'), ' ').replaceAll(RegExp(r'\s*[-–—]\s*'), '-');
+  final (name, relation, relative) = _people(t);
+  var samiti = between(t, r'पंचायत समिति\s', [_tehsil, 'जिला']);
+  var tehsil = between(t, '$_tehsil\\s', ['जिला']);
+  // Often the same town: a lost final dot in one is filled from the other.
+  if (samiti != null && tehsil != null && samiti.replaceAll('ं', '') == tehsil.replaceAll('ं', '')) {
+    samiti = tehsil = samiti.length > tehsil.length ? samiti : tehsil;
+  }
   final v = <String, String?>{
-    'name': between(t, r'मैं\s', [_relationWords, 'जाति']),
-    'relative': between(t, '(?:$_relationWords)\\s', ['जाति', 'निवासी']),
+    'name': name,
+    'relation': relation,
+    'relative': relative,
     'caste': between(t, r'जाति\s', ['निवासी']),
-    'village': between(t, r'निवासी\s', ['पंचायत समिति', 'ग्राम पंचायत', 'तहसील']),
-    'samiti': between(t, r'पंचायत समिति\s', ['तहसील', 'जिला']),
-    'tehsil': between(t, r'तहसील\s', ['जिला']),
+    'village': between(t, r'निवासी\s', ['पंचायत समिति', 'ग्राम पंचायत', _tehsil]),
+    'samiti': samiti,
+    'tehsil': tehsil,
     'district': between(t, r'जिला\s', [r'\(', 'का शपथ', 'राज']),
   };
-  final rel = RegExp(_relationWords).firstMatch(t)?[0];
   return {
     for (final e in v.entries)
       if (e.value != null) e.key: e.value!,
-    if (rel != null) 'relation': rel.startsWith('पत्न') || rel == 'धर्मपत्नी' ? 'पत्नी' : rel,
   };
+}
+
+/// Applicant, relation and relative from "मैं ... पत्नि ... जाति".
+(String?, String?, String?) _people(String t) {
+  final caste = RegExp(r'\sजाति\s.{1,40}?निवासी').firstMatch(t);
+  if (caste == null) return (null, null, null);
+  // Only what stands between the heading and the caste.
+  var head = t.substring(0, caste.start);
+  final title = head.lastIndexOf(RegExp('शपथ ?पत्र'));
+  if (title >= 0) head = head.substring(title).replaceFirst(RegExp('शपथ ?पत्र'), '');
+  var words = head.split(' ').where((w) => RegExp(r'^[\u0900-\u097F.]+$').hasMatch(w)).toList();
+  final me = words.lastIndexWhere((w) => const ['मैं', 'मै', 'मं', 'में', 'मे'].contains(w));
+  words = words.sublist(me + 1);
+  // "मैं" lost under the stamp paper's own print.
+  if (me < 0) words = words.skipWhile((w) => w.startsWith('राजस्थ')).toList();
+
+  var at = words.indexWhere(_relation.hasMatch);
+  if (at < 0) at = words.indexWhere(_wifeGarbled.hasMatch);
+  if (at < 0) return (null, null, null);
+  final word = words[at];
+  // "X पति Y" names the husband, so X is the wife.
+  final relation = const ['पुत्र', 'पुत्री', 'विधवा'].contains(word) ? word : 'पत्नी';
+  String? value(List<String> w) => w.isEmpty || w.length > 5 ? null : w.join(' ');
+  return (value(words.sublist(0, at)), relation, value(words.sublist(at + 1)));
 }
 
 /// The ten things the family must not have, as printed in the format.
@@ -146,6 +193,8 @@ const pmaygCriteria = [
   '5 एकड़ या अधिक असिंचित भूमि।',
 ];
 
+/// The wording is sworn to, so it follows the printed affidavit word for
+/// word; only spelling slips and the verbs for a man or woman differ.
 List<DocBlock> _pmaygBuild(Map<String, String> v, {required bool female}) {
   String f(String key) {
     final s = (v[key] ?? '').trim();
@@ -153,7 +202,7 @@ List<DocBlock> _pmaygBuild(Map<String, String> v, {required bool female}) {
   }
 
   final karti = female ? 'करती' : 'करता';
-  final rahunga = female ? 'रहूँगी' : 'रहूँगा';
+  final hounga = female ? 'होऊँगी' : 'होऊँगा';
   final relation = (v['relation'] ?? '').trim().isNotEmpty ? v['relation']!.trim() : (female ? 'पत्नी' : 'पुत्र');
   return [
     const DocPara('शपथ पत्र', bold: true, center: true, size: 16, spaceAfter: 10),
@@ -184,24 +233,16 @@ List<DocBlock> _pmaygBuild(Map<String, String> v, {required bool female}) {
       '3. मैं शपथ पूर्वक बयान $karti हूँ कि उपरोक्त क्रम संख्या 02 के बिन्दु संख्या 01 से 10 तक के संबंध में कोई जानकारी '
       'छिपाने के कारण उक्त प्रधानमंत्री आवास योजना ग्रामीण में स्वीकृत आवास निरस्त करने का अधिकार यथास्थिति ग्राम पंचायत / '
       'पंचायत समिति / जिला परिषद / राज्य सरकार / न्यायालय के पास सुरक्षित रहेगा तथा निरस्तीकरण के संबंध में मैं किसी भी '
-      'क्षतिपूर्ति का दावेदार नहीं $rahunga एवं तथ्य छिपाकर लाभ प्राप्त करने का दोषी पाये जाने पर राज्य सरकार द्वारा '
-      'दण्डनीय कार्यवाही एवं प्राप्त अनुदान राशि लौटाने हेतु मैं स्वयं जिम्मेदार $rahunga।',
+      'क्षतिपूर्ति का दावेदार नहीं $hounga एवं तथ्य छिपाकर लाभ प्राप्त करने के दोषी पाये जाने पर राज्य सरकार से प्राप्त '
+      'अनुदान राशि दण्डनीय ब्याज के मुझे प्रार्थी से वसूली योग्य होगी।',
       spaceAfter: 6,
     ),
     const DocPara(
-      '4. यह कि मेरे इस शपथ पत्र की मद संख्या 01 से 03 में अंकित तथ्य मेरी जानकारी एवं विश्वास में सही एवं सत्य हैं, '
-      'इसमें कुछ भी छिपाया नहीं गया है। ईश्वर मेरी मदद करे।',
+      '4. यह कि मैंने शपथ पत्र की मद संख्या 01 से 03 को अपने जाती इल्म व यकीन से सही सही बिना किसी नशे पते के '
+      'होश हवास में सत्य लिखवाया है। ईश्वर मेरी मदद करें।',
       spaceAfter: 36,
     ),
-    const DocTable(
-      [
-        ['हस्ताक्षर साक्षी', 'हस्ताक्षर / अंगूठा निशानी आवेदक'],
-      ],
-      widths: [0.5, 0.5],
-      headerRows: 0,
-      borders: false,
-      alignLastRight: true,
-    ),
+    const DocEnds('हस्ताक्षर साक्षी', 'हस्ताक्षर / अंगूठा निशानी आवेदक'),
   ];
 }
 
